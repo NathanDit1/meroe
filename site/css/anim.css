@@ -1,0 +1,237 @@
+/* anim.css : propositions d'animations pour la maquette MEROE, par-dessus site.css.
+   Chaque réglage est un attribut de <html>, posé par anim.js :
+   data-entree, data-titres, data-textes, data-mur, data-ouvre, data-suite, data-defile, data-curseur.
+   À zéro partout, la maquette garde ses animations d'origine. Les effets de mouvement ne valent
+   que sous .anim : animations coupées, la page reste complète et immobile. */
+
+/* ---------- Panneau de réglage : un outil de maquette, absent du site final ---------- */
+.reglage{position:fixed;right:12px;bottom:12px;z-index:95;width:min(336px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--encre);outline:1px solid #fff;background:var(--papier);color:var(--encre);font:400 11.5px/1.35 var(--mono);letter-spacing:.05em;text-transform:uppercase}
+.reglage button{font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.reglage p{margin:0}
+.rg-tete{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border:0;background:var(--encre);color:#fff;text-align:left}
+.rg-tete::after{content:"–";margin-left:auto}
+.rg-etat{color:var(--pale)}
+.rg-corps{display:grid;gap:10px;padding:12px}
+.reglage.plie{width:auto}
+.reglage.plie .rg-tete::after{content:"+"}
+.reglage.plie .rg-corps{display:none}
+.rg-props{display:grid;grid-template-columns:1.7fr 1fr 1fr 1fr;gap:6px}
+.rg-props button{min-height:38px;padding:6px 4px;border:1px solid var(--encre);background:none;color:var(--encre)}
+.rg-props button:hover{background:var(--gres)}
+.rg-props button[aria-pressed="true"]{background:var(--encre);color:#fff}
+.rg-titre{font:400 19px/1.15 var(--display);letter-spacing:0;text-transform:none}
+.rg-src{color:var(--gris);letter-spacing:.02em;text-transform:none}
+.rg-rejoue{justify-self:start;padding:6px 10px;border:1px solid var(--encre);background:none;color:var(--encre)}
+.rg-rejoue:hover{background:var(--encre);color:#fff}
+.rg-carte{padding-top:8px;border-top:1px solid var(--filet)}
+.rg-carte summary{padding:2px 0;cursor:pointer}
+.rg-ligne{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:baseline;padding:6px 0;border-top:1px solid var(--filet)}
+.rg-carte summary + .rg-ligne{margin-top:8px}
+.rg-ligne > span:first-child{color:var(--gris)}
+.rg-choix{display:flex;flex-wrap:wrap;gap:4px 12px}
+.rg-choix button{padding:1px 0;border:0;border-bottom:1px solid transparent;background:none;color:var(--gris)}
+.rg-choix button:hover{color:var(--encre)}
+.rg-choix button[aria-pressed="true"]{border-bottom-color:var(--encre);color:var(--encre)}
+.rg-note{color:var(--gris)}
+.visio:not([hidden]) ~ .reglage{display:none}
+/* ouvert, le panneau ne doit pas cacher les boutons du pied de page */
+@media (min-width:901px){body:has(.reglage:not(.plie)) .foot-end{padding-right:350px}}
+@media (pointer:coarse){.rg-choix{gap:2px 14px}.rg-choix button{padding:8px 0}}
+
+/* ---------- Entrées : le premier écran, avant la page ---------- */
+.entree{position:fixed;inset:0;z-index:85;overflow:hidden;color:var(--encre)}
+.e-fond{position:absolute;inset:0;background:var(--papier)}
+/* tant que l'entrée joue, les animations d'arrivée de la page attendent dessous */
+[data-joue] #vue *{animation-play-state:paused !important}
+.name.pose .l{animation:none}
+
+/* 1 : un grand compte et une ligne qui traverse le haut de l'écran */
+.e-ligne{position:absolute;left:0;top:0;width:100%;height:3px;background:var(--encre);transform:scaleX(0);transform-origin:0 50%}
+.e-compte{position:absolute;left:calc(var(--gut) - .05em);bottom:clamp(14px,3.4vh,40px);display:flex;font:300 min(38vw,58vh)/.76 var(--display)}
+.e-ch{display:block;width:.57em;text-align:center}
+.e-mention{position:absolute;left:var(--gut);top:22px;color:var(--gris)}
+.e1{transition:transform .95s cubic-bezier(.72,0,.18,1)}
+.e1.sort{transform:translateY(-101%)}
+.e1 .e-compte{transition:transform .95s cubic-bezier(.72,0,.18,1)}
+.e1.sort .e-compte{transform:translateY(55%)}
+
+/* 2 : le logotype seul. Le signe (un triangle de 2 sur 3) se trace, devient le O, puis les lettres montent. */
+.e2 .e-fond{background:var(--gres);transition:opacity .7s ease}
+.e2.clair .e-fond{opacity:0}
+.e2.part,.e3.part{opacity:0;transition:opacity .6s ease}
+.e-nom{position:absolute;margin:0}
+.e-nom.centre{left:50%;top:50%;transform:translate(-50%,-50%)}
+.e-l{display:inline-block;clip-path:inset(-.2em -.2em -.06em -.2em)}
+.e-l > span{display:inline-block;transform:translateY(135%);transition:transform 1s var(--doux)}
+.e2.leve .e-l > span{transform:none}
+.e-l:nth-child(5) > span{transition-delay:.07s}
+.e-l:nth-child(2) > span{transition-delay:.14s}
+.e-l:nth-child(1) > span{transition-delay:.21s}
+.e-o{border-color:transparent}
+.e-o svg{position:absolute;inset:-.0595em;display:block;width:calc(100% + .119em);height:calc(100% + .119em);overflow:visible}
+.e-o path{fill:none;stroke:currentColor;stroke-width:59.5;stroke-linejoin:miter;stroke-miterlimit:8}
+
+/* 3 : une image se découvre au rythme d'un pourcentage, puis va se loger dans le O du nom */
+.e3 .e-fond{transition:opacity .7s ease}
+.e3.clair .e-fond{opacity:0}
+.e-tuile{position:absolute;margin:0;clip-path:inset(calc((1 - var(--p,0)) * 100%) 0 0 0)}
+.e-pc{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+
+/* ---------- Titres géants et menu écrit comme une phrase ---------- */
+.car{display:inline-block;clip-path:inset(-.3em -.2em -.26em -.2em)}
+.car > span{display:inline-block}
+[data-titres="1"] .tete{padding-top:clamp(64px,10vh,110px)}
+[data-titres="1"] .titre{margin-left:-.055em;font-size:min(23vw,calc(170vw / var(--n,8)));line-height:.84;letter-spacing:-.04em;text-transform:none;white-space:nowrap}
+[data-titres="1"] .tete-bas{margin-top:clamp(26px,5vh,56px)}
+.anim[data-titres="1"] .titre,.anim[data-titres="1"] .p-titre{animation:none}
+.anim .titre .car > span,.anim .p-titre .car > span{animation:leve 1s var(--doux) backwards;animation-delay:calc(var(--i,0) * 40ms + 90ms)}
+@keyframes leve{from{transform:translateY(180%)}}
+[data-titres="1"] .sec-tete h2{margin-left:-.05em;padding-bottom:.16em;font:300 clamp(58px,14vw,224px)/.84 var(--display);letter-spacing:-.04em;text-transform:none;color:var(--encre)}
+.anim .sec-tete h2 .car > span{transition:transform 1.1s var(--doux)}
+.anim .sec-tete h2.a-rev:not(.in) .car > span{transform:translateY(180%)}
+@media (min-width:761px){
+  [data-titres="1"] .nav-links{gap:0;font:400 17px/1.3 var(--display);letter-spacing:0;text-transform:none}
+  [data-titres="1"] .nav-links a{padding:3px 0 3px 6px}
+  [data-titres="1"] .nav-links a:nth-child(-n+3)::after{content:",";display:inline-block}
+  [data-titres="1"] .nav-links a:nth-child(4){padding-right:6px}
+  [data-titres="1"] .nav-links .opt{margin-left:18px;padding-right:6px}
+}
+
+/* ---------- Textes ---------- */
+/* 1 : chaque ligne monte derrière un cache */
+.anim[data-textes="1"] .reveal-lines .ln{overflow:hidden;margin:-.1em 0 -.16em;padding:.1em 0 .16em;transform:none;opacity:1;transition:none}
+.anim[data-textes="1"] .reveal-lines .ln > span{display:block;transition:transform 1.05s var(--doux);transition-delay:calc(var(--i) * 95ms)}
+.anim[data-textes="1"] .reveal-lines:not(.in) .ln > span{transform:translateY(130%)}
+/* 2 : les mots s'allument un à un, au fil du défilement */
+.anim[data-textes="2"] .reveal-lines .ln{transform:none;opacity:1;transition:none}
+.anim .mot{transition:opacity .2s linear}
+
+/* ---------- Accueil, légende fixe : les images passent, la légende reste ---------- */
+.fixe{position:relative;padding:4vh 0 6vh}
+.fixe-im{display:block;color:inherit;text-decoration:none}
+.fixe-im + .fixe-im{margin-top:clamp(64px,22vh,240px)}
+.f1{width:62%}
+.f2{width:30%;margin-left:64%}
+.f3{width:34%;margin-left:14%}
+.f4{width:72%;margin-left:28%}
+.fixe-l{display:block;margin-top:10px;color:var(--gris)}
+.fixe-leg{display:none}
+.fixe-im .cadre{transition:clip-path 1.2s var(--doux)}
+.fixe-im .cadre img,.fixe-im .cadre svg{transition:transform 1.8s var(--doux),opacity .7s}
+.anim .fixe-im.reveal:not(.in) .cadre{clip-path:inset(100% 0 0 0)}
+.anim .fixe-im.reveal.in .cadre{clip-path:inset(0)}
+.anim .fixe-im.reveal:not(.in) .cadre img,.anim .fixe-im.reveal:not(.in) .cadre svg{transform:scale(1.16)}
+@media (min-width:761px){
+  .anim .fixe-leg{position:sticky;top:calc(var(--ecran) / 2 - 14px);z-index:3;display:grid;grid-template-columns:auto minmax(0,auto) minmax(0,1fr) auto;gap:14px;align-items:center;height:0;margin:0;pointer-events:none}
+  .anim .fixe-leg > span{position:relative;display:block;overflow:hidden;padding:3px 6px;background:var(--papier);white-space:nowrap}
+  .anim .fixe-leg > span > span{display:block}
+  .anim .fixe-leg .fl-nom{font:400 clamp(19px,1.8vw,26px)/1.2 var(--display);letter-spacing:0;text-transform:none}
+  .anim .fixe-leg .fl-cat{justify-self:center;padding:3px 12px;border:1px solid var(--encre);border-radius:99px}
+  .anim .fixe-l{display:none}
+}
+
+/* ---------- Accueil, un projet par écran : deux moitiés, la suivante vient recouvrir la précédente ---------- */
+.choix-scinde{padding-right:0;padding-left:0}
+.choix-scinde .sec-tete{margin-right:var(--gut);margin-left:var(--gut)}
+.pan{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:var(--ecran);overflow:hidden;background:var(--papier);color:inherit;text-decoration:none}
+.pan-txt{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:14px;min-width:0;padding:84px var(--gut) 26px}
+.pan-haut{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;color:var(--gris)}
+.pan-haut .sg{color:var(--encre)}
+.pan-petit{align-self:center;justify-self:center;width:min(36%,32vh);aspect-ratio:4 / 5}
+.pan-bas{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;overflow:hidden;padding-top:.1em}
+.pan-nom{font:400 clamp(30px,4.3vw,70px)/.98 var(--display);letter-spacing:.01em;text-transform:uppercase;text-wrap:balance}
+.pan-no{font:300 clamp(30px,4.3vw,70px)/.98 var(--display);color:var(--pale)}
+.pan-meta{color:var(--gris)}
+.pan-im{height:100%}
+.pan.inv .pan-txt{order:2}
+.pan-im img,.pan-im svg{transition:transform 1.4s var(--doux),opacity .7s}
+@media (hover:hover){.pan:hover .pan-im img,.pan:hover .pan-im svg{transform:scale(1.03)}}
+.anim .pan{position:sticky;top:0}
+/* --q : 1 quand le panneau arrive par le bas, 0 une fois en place ; --c : 0 puis 1 quand le suivant le recouvre */
+.anim .pan-txt{translate:0 calc(var(--c,0) * -7vh + var(--q,0) * 16vh)}
+.anim .pan-im{translate:0 calc(var(--c,0) * -7vh)}
+.anim .pan-im img,.anim .pan-im svg{scale:calc(1 + var(--q,0) * .18)}
+.anim .pan-petit{clip-path:inset(calc(var(--q,0) * 100%) 0 0 0)}
+.anim .pan-nom,.anim .pan-no{transform:translateY(calc(var(--q,0) * 110%))}
+
+/* ---------- Index, mosaïque : petites images, grands numéros, la liste des noms au centre ---------- */
+.mosa{position:relative;padding:0 var(--gut)}
+.mosa-liste{position:sticky;top:calc(var(--ecran) * .42);z-index:3;display:flex;flex-direction:column;align-items:center;gap:2px;height:0}
+.mosa-liste a{position:relative;padding:2px 8px;background:var(--papier);color:var(--gris);font:300 clamp(17px,1.5vw,22px)/1.25 var(--display);letter-spacing:0;text-transform:none;text-decoration:none;white-space:nowrap;transition:color .3s}
+.mosa-liste a:hover{color:var(--encre)}
+.mosa-liste a.ici{color:var(--encre);font-weight:400}
+.mosa-m{position:absolute;left:100%;top:50%;margin-left:2px;opacity:0;transform:translate(8px,-50%);transition:opacity .3s,transform .45s var(--doux)}
+.mosa-liste a.ici .mosa-m{opacity:1;transform:translate(0,-50%)}
+.mosa-bloc{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 24px;align-items:start;min-height:calc(var(--ecran) * .92);padding:7vh 0 9vh}
+.mosa-bloc + .mosa-bloc{border-top:1px solid var(--filet)}
+.mosa-no{grid-column:1 / span 4;grid-row:1;margin-left:-.05em;font:300 clamp(96px,17vw,270px)/.8 var(--display);letter-spacing:-.03em}
+.mosa-t{display:block}
+.mosa-t .cadre{transition:clip-path 1s var(--doux)}
+.mosa-t .cadre img,.mosa-t .cadre svg{transition:transform 1.2s var(--doux),opacity .7s}
+@media (hover:hover){.mosa-t:hover .cadre img,.mosa-t:hover .cadre svg{transform:scale(1.06)}}
+.m1{grid-column:1 / span 2;grid-row:2;margin-top:7vh}
+.m2{grid-column:3 / span 2;grid-row:2;margin-top:19vh}
+.m3{grid-column:9 / span 2;grid-row:1;margin-top:5vh}
+.m4{grid-column:11 / span 2;grid-row:1;margin-top:21vh}
+.m5{grid-column:10 / span 2;grid-row:2;margin-top:3vh}
+.m6{grid-column:2 / span 3;grid-row:3;margin-top:7vh}
+.mosa-bloc.inv .mosa-no{grid-column:9 / span 4;justify-self:end;margin-right:-.03em;margin-left:0}
+.inv .m1{grid-column:11 / span 2}
+.inv .m2{grid-column:9 / span 2}
+.inv .m3{grid-column:3 / span 2}
+.inv .m4{grid-column:1 / span 2}
+.inv .m5{grid-column:2 / span 2}
+.inv .m6{grid-column:9 / span 3}
+.anim .mosa-t.reveal:not(.in) .cadre{clip-path:inset(0 0 100% 0)}
+.anim .mosa-t.reveal.in .cadre{clip-path:inset(0)}
+/* le cache porte sur l'intérieur du numéro : un élément entièrement masqué ne serait jamais vu entrer dans l'écran */
+.mosa-no > span{display:block}
+.anim .mosa-no.reveal > span{transition:clip-path 1.1s var(--doux),transform 1.1s var(--doux);clip-path:inset(-10%)}
+.anim .mosa-no.reveal:not(.in) > span{clip-path:inset(-10% -10% 100% -10%);transform:translateY(22%)}
+
+/* ---------- Ouverture en place : l'image cliquée reste à l'écran et va prendre sa place ---------- */
+.fantome{position:absolute;z-index:36;margin:0;pointer-events:none}
+.anim #vue.entre-place{animation:paru .5s backwards}
+.anim #vue.entre-place .p-une .cadre{animation:none}
+.anim #vue.entre-place .p-tete > *{animation:monte .9s var(--doux) .22s backwards}
+.anim #vue.entre-place .p-tete > :nth-child(n+3){animation-delay:.34s}
+.anim #vue.entre-place .p-corps,.anim #vue.entre-place .galerie{animation:paru 1s .5s backwards}
+
+/* ---------- Projet suivant au défilement : un pourcentage monte, l'image s'ouvre, le projet suivant arrive ---------- */
+.p-suite-pc{display:none}
+.anim[data-suite="1"] .p-fin{height:calc(var(--ecran) * 1.9)}
+.anim[data-suite="1"] .p-suite{position:sticky;top:0;display:block;height:var(--ecran);padding:0;overflow:hidden}
+.anim[data-suite="1"] .p-suite .cadre{position:absolute;inset:0;aspect-ratio:auto;transition:none;clip-path:inset(calc((1 - var(--p,0)) * 24%) calc((1 - var(--p,0)) * 7%) calc((1 - var(--p,0)) * 24%) calc((1 - var(--p,0)) * 54%))}
+.anim[data-suite="1"] .p-suite-txt{position:absolute;z-index:2;left:var(--gut);bottom:clamp(28px,7vh,72px);max-width:48%;mix-blend-mode:difference}
+.anim[data-suite="1"] .p-suite-txt .mono{color:#fff}
+.anim[data-suite="1"] .p-suite-pc{position:absolute;z-index:2;left:var(--gut);top:84px;display:flex;flex-direction:column;gap:8px;color:#fff;mix-blend-mode:difference}
+.anim[data-suite="1"] .p-suite-pc b{font:300 clamp(64px,11vw,170px)/.82 var(--display);letter-spacing:-.02em}
+.anim[data-suite="1"].sur-projet .foot{display:none}
+
+/* ---------- Étiquette du curseur ---------- */
+.curseur{position:fixed;left:0;top:0;z-index:60;padding:5px 11px;border-radius:99px;background:var(--encre);color:#fff;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s;will-change:transform}
+.curseur.on{opacity:1}
+
+/* ---------- Animations coupées, petits écrans ---------- */
+.no-motion .entree,.no-motion .curseur,.no-motion .fantome{display:none}
+@media (max-width:900px){
+  .puce[data-mode="mosaique"]{display:none}   /* la mosaïque demande de la largeur */
+  .f1,.f4{width:86%}
+  .f4{margin-left:14%}
+  .f2{width:46%;margin-left:54%}
+  .f3{width:52%;margin-left:0}
+}
+@media (max-width:760px){
+  .pan,.anim .pan{position:relative;grid-template-columns:minmax(0,1fr);height:auto}
+  .pan + .pan{margin-top:56px}
+  .pan-im{order:-1;height:auto;aspect-ratio:4 / 3}
+  .pan.inv .pan-txt{order:0}
+  .pan-txt{padding:16px var(--gut) 0}
+  .pan-petit{display:none}
+  .anim .pan-txt,.anim .pan-im{translate:none}
+  .anim .pan-im img,.anim .pan-im svg{scale:none}
+  .anim .pan-nom,.anim .pan-no{transform:none}
+  .anim[data-suite="1"] .p-suite-txt{max-width:none;right:var(--gut)}
+  .anim[data-suite="1"] .p-suite .cadre{clip-path:inset(calc((1 - var(--p,0)) * 30%) calc((1 - var(--p,0)) * 6%) calc((1 - var(--p,0)) * 34%) calc((1 - var(--p,0)) * 6%))}
+  .reglage{right:8px;bottom:8px}
+}

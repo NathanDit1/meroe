@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEROE, deux propositions de site</title>
+<meta name="description" content="Maquettes interactives du site de l'agence d'architecture MEROE : deux propositions à comparer.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<!-- aperçu du lien dans les messageries : ces deux adresses doivent rester complètes -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="MEROE, deux propositions de site">
+<meta property="og:description" content="Maquettes interactives, à ouvrir sur ordinateur ou sur téléphone.">
+<meta property="og:url" content="https://nathandit1.github.io/meroe/">
+<meta property="og:image" content="https://nathandit1.github.io/meroe/apercus/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -4 32 32'%3E%3Crect x='-6' y='-4' width='32' height='32' fill='%23fff'/%3E%3Cpath fill-rule='evenodd' d='M0 24 8 0h4l8 24ZM7.1 24h5.8l-1-8.2H8.1Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hepta+Slab:wght@300;400&amp;family=Jost:wght@300&amp;display=swap">
+<style>
+* { box-sizing: border-box; margin: 0; }
+html { background: #000; color: #fff; font: 400 18px/1.5 'Hepta Slab', Rockwell, Georgia, serif; -webkit-text-size-adjust: 100%; }
+body { display: grid; grid-template-rows: auto 1fr auto; gap: clamp(24px, 5vh, 56px); min-height: 100vh; min-height: 100svh; padding: 28px clamp(16px, 2.8vw, 40px); }
+h1 { font-size: 1em; font-weight: 400; }
+main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 2.8vw, 40px); align-content: center; }
+a { display: block; color: inherit; text-decoration: none; }
+a img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; outline: 1px solid transparent; outline-offset: 0; transition: outline-offset .3s cubic-bezier(.2, .7, .2, 1), outline-color .3s; }
+a:hover img, a:focus-visible img { outline-color: #fff; outline-offset: 8px; }
+a:focus-visible { outline: 0; }
+h2 { margin: .5em 0 .22em; font-size: clamp(24px, 3.5vw, 58px); font-weight: 300; line-height: 1.05; letter-spacing: -.04em; }
+.un h2 { font-family: Jost, Futura, 'Century Gothic', sans-serif; letter-spacing: -.02em; }
+a p { max-width: 30em; color: #b4b4b4; text-wrap: pretty; }
+footer { max-width: 50em; color: #b4b4b4; font-size: 15px; text-wrap: pretty; }
+@media (max-width: 700px) {
+  body { padding-block: 22px; gap: 26px; }
+  a img { aspect-ratio: 390 / 844; }
+  a:hover img, a:focus-visible img { outline-offset: 4px; }
+  a p { font-size: 15px; line-height: 1.42; }
+  footer { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { a img { transition: none; } }
+</style>
+</head>
+<body>
+<h1>MEROE, deux propositions de site</h1>
+<main>
+<a class="un" href="site/index.html">
+<picture><source media="(max-width: 700px)" srcset="apercus/1-telephone.jpg" width="780" height="1688"><img src="apercus/1.jpg" width="1440" height="900" alt="Accueil de la proposition 1 : le nom MEROE en grand sur fond blanc, une photo de bâtiment dans le O."></picture>
+<h2>Proposition 1</h2>
+<p>Fond blanc, lignes fines, une photo dans le O. Un panneau permet d’essayer plusieurs animations.</p>
+</a>
+<a class="deux" href="site-2/index.html">
+<picture><source media="(max-width: 700px)" srcset="apercus/2-telephone.jpg" width="780" height="1688"><img src="apercus/2.jpg" width="1440" height="900" alt="Accueil de la proposition 2 : une pyramide noire au sommet coupé, une porte ouverte sur un paysage, le nom MEROE en travers."></picture>
+<h2>Proposition 2</h2>
+<p>Une pyramide noire et sa porte. On entre dans chaque projet en faisant défiler la page.</p>
+</a>
+</main>
+<footer><p>Maquettes interactives, à ouvrir sur ordinateur ou sur téléphone. Les projets et les textes sont fictifs&nbsp;; les photographies, sous licence Unsplash, montrent des bâtiments réels sans lien avec l’agence.</p></footer>
+<script>
+/* Les deux maquettes montrent un lien « Voir l’autre proposition » quand on vient d'ici */
+try { sessionStorage.setItem('meroe-choix', '1'); } catch (e) {}
+</script>
+</body>
+</html>

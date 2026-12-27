@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEROE, proposition 2</title>
+<meta name="claude:search" content="Deuxième proposition de site pour l'agence d'architecture MEROE, nommée « Le seuil ». Noir et blanc strict, une pyramide au sommet coupé dont la porte s'ouvre sur chaque projet quand on fait défiler la page. Maquette interactive avec quatre projets fictifs, les pages projets, agence, journal et contact.">
+<meta name="description" content="Maquette du site de l'agence d'architecture MEROE, deuxième proposition.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -4 32 32'%3E%3Crect x='-6' y='-4' width='32' height='32' fill='%23fff'/%3E%3Cpath fill-rule='evenodd' d='M0 24 8 0h4l8 24ZM7.1 24h5.8l-1-8.2H8.1Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hepta+Slab:wght@200..700&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="evite" href="#vue">Aller au contenu</a>
+<header class="tete" data-ton="noir">
+<div class="cote"><a class="reste" href="#projets" data-route="projets">Projets</a><a href="#agence" data-route="agence">Agence</a></div>
+<a class="enseigne" href="#accueil" data-route="accueil" aria-label="MEROE, accueil">MEROE</a>
+<div class="cote"><a href="#journal" data-route="journal">Journal</a><a href="#contact" data-route="contact">Contact</a><button class="bouton-menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button></div>
+</header>
+<nav class="menu" id="menu" aria-label="Menu" hidden><a href="#accueil" data-route="accueil">Accueil</a><a href="#projets" data-route="projets">Projets</a><a href="#agence" data-route="agence">Agence</a><a href="#journal" data-route="journal">Journal</a><a href="#contact" data-route="contact">Contact</a></nav>
+<div id="pages"></div>
+<footer class="pied">
+<svg class="crete" viewBox="0 0 2000 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M36 190L64.0 106H76.0L104 190ZM139 190L159.0 128H171.0L191 190ZM225 190L267.7 62H282.3L325 190ZM361 190L379.0 134H391.0L409 190ZM454 190L493.3 72H506.7L546 190ZM582 190L606.0 114H618.0L642 190ZM702 190L735.3 90H748.7L782 190ZM936 190L994.0 6H1006.0L1064 190ZM1138 190L1166.0 104H1178.0L1206 190ZM1252 190L1294.0 60H1306.0L1348 190ZM1392 190L1412.0 130H1424.0L1444 190ZM1488 190L1523.3 84H1536.7L1572 190ZM1610 190L1634.0 116H1646.0L1670 190ZM1732 190L1763.3 96H1776.7L1808 190ZM1864 190L1880.7 140H1895.3L1912 190ZM985 190L990 146H1010L1015 190Z"/></svg>
+<div class="pied-corps">
+<p class="pied-appel"><a href="#contact">Un projet ? Entrez.</a></p>
+<nav aria-label="Pied de page"><a href="#projets">Projets</a><a href="#agence">Agence</a><a href="#journal">Journal</a><a href="#contact">Contact</a></nav>
+<div class="pied-bas"><p>Maquette, proposition 2. Les projets et les textes sont fictifs ; les photographies, sous licence Unsplash, montrent des bâtiments réels sans lien avec l’agence et seront remplacées par les siennes.</p><button class="lien" id="calme" type="button" aria-pressed="false">Couper les animations</button><a class="lien" id="retour" href="../index.html" hidden>Voir l’autre proposition</a></div>
+</div>
+</footer>
+<div class="etiquette" aria-hidden="true"></div>
+<div class="ciel" aria-hidden="true"></div><div class="sol" aria-hidden="true"></div>
+<script src="js/donnees.js"></script>
+<script src="js/dessin.js"></script>
+<script src="js/porte.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>

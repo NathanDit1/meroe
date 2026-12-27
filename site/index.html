@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette site MEROE</title>
+<meta name="claude:search" content="Maquette interactive du site complet de MEROE, agence d'architecture : accueil, index des projets, pages projet, agence, actualités et contact. Le thème noir et blanc s'inspire de Méroé : photographies en noir et blanc, pyramides de Méroé tirées sur un fond de sable. Quatre projets fictifs, illustrés par des photographies libres de droits, montrent comment un projet apparaît : image d'ouverture, fiche, galerie, plan masse et coupe. Trois variantes d'animations, à choisir dans le panneau Animations : compteur et grands titres, logotype et légende fixe, panneaux et projet ouvert en place.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&amp;family=Jost:wght@300;400&amp;display=swap">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/anim.css">
+</head>
+<body>
+
+<header class="nav mono">
+<div class="nav-id">
+<span class="where">Agence d'architecture · [Ville]</span>
+<a class="brand" href="#accueil">MEROE</a>
+</div>
+<nav class="nav-links" aria-label="Navigation principale">
+<a href="#projets" data-route="projets">Projets</a>
+<a href="#agence" data-route="agence">Agence</a>
+<a href="#actualites" data-route="actualites">Actualités</a>
+<a href="#contact" data-route="contact">Contact</a>
+<a class="opt" href="#accueil" data-soon="La version anglaise viendra plus tard.">FR / EN</a>
+</nav>
+<button class="nav-menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+</header>
+
+<div class="menu" id="menu" hidden>
+<nav class="menu-liens" aria-label="Menu">
+<a href="#accueil">Accueil</a>
+<a href="#projets">Projets</a>
+<a href="#agence">Agence</a>
+<a href="#actualites">Actualités</a>
+<a href="#contact">Contact</a>
+</nav>
+<div class="menu-crete" aria-hidden="true"></div>
+<p class="menu-pied mono"><span>[Adresse] · [Ville]</span><span>FR / EN</span></p>
+</div>
+
+<main id="vue" tabindex="-1"></main>
+
+<footer class="foot">
+<div class="foot-cols mono">
+<div><h2 class="mono">Contact</h2><span>[Adresse]</span><span>[Code postal] [Ville]</span><span>[Téléphone]</span><span>[Courriel]</span></div>
+<div><h2 class="mono">Réseaux</h2><span>[Instagram]</span><span>[LinkedIn]</span></div>
+<div><h2 class="mono">Plan du site</h2><a href="#projets">Projets</a><a href="#agence">Agence</a><a href="#actualites">Actualités</a><a href="#contact">Contact</a></div>
+<div><h2 class="mono">Langue</h2><a href="#accueil" data-soon="La version anglaise viendra plus tard.">Français / English</a></div>
+</div>
+<p class="wordmark reveal" aria-hidden="true">MEROE</p>
+<div class="foot-end mono">
+<span>© MEROE · <a href="#accueil" data-soon="Les mentions légales viendront avec le site définitif.">[Mentions légales]</a><span id="retour" hidden> · <a href="../index.html">Voir l’autre proposition</a></span></span>
+<span>Maquette, proposition 1 · variantes d’animations · projets et textes fictifs, photos d’illustration (Unsplash) · <button type="button" id="nb-toggle" aria-pressed="true">Photos : noir et blanc</button> · <button type="button" id="motion-toggle" aria-pressed="true">Animations : activées</button></span>
+</div>
+</footer>
+
+<div class="visio" role="dialog" aria-modal="true" aria-label="Images du projet" hidden>
+<div class="visio-tete mono"><span class="visio-compte"></span><button class="visio-ferme" type="button">Fermer</button></div>
+<div class="visio-scene"><div class="visio-img"></div></div>
+<div class="visio-pied mono"><button class="visio-prec" type="button" aria-label="Image précédente">←</button><span class="visio-leg"></span><button class="visio-suiv" type="button" aria-label="Image suivante">→</button></div>
+</div>
+
+<div class="apercu" aria-hidden="true"></div>
+<div class="toast mono" role="status"></div>
+
+<script src="js/donnees.js"></script>
+<script src="js/dessin.js"></script>
+<script src="js/anim.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>
