@@ -28,8 +28,8 @@
 @media (max-width: 900px), (hover: none) and (pointer: coarse) {
   #propositions { left: auto; right: 12px; top: auto; bottom: max(12px, env(safe-area-inset-bottom)); translate: none; transition: opacity .25s, visibility .25s; }
   #propositions.cache { opacity: 0; visibility: hidden; }
-  .reglage { right: auto; left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }          /* proposition 1 : son panneau laisse la droite au sélecteur */
-  .reglage.plie .rg-etat { display: none; }
+  .reglage { right: auto; left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); transition: opacity .25s, visibility .25s; }   /* proposition 1 : son panneau laisse la droite au sélecteur, et s'efface avec lui */
+  .reglage.plie.cache { opacity: 0; visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { #propositions { transition: none; } }
 @media print { #propositions { display: none; } }`;
@@ -61,7 +61,7 @@ select { position: absolute; inset: -6px; width: calc(100% + 12px); height: 46px
   boite.addEventListener('keydown', (e) => e.stopPropagation());
 
   // sur téléphone, il s'efface dès qu'on descend et revient un instant quand on remonte
-  let y0 = scrollY, t = 0; const montre = (v) => boite.classList.toggle('cache', !v);
+  let y0 = scrollY, t = 0; const montre = (v) => document.querySelectorAll('#propositions, .reglage').forEach((e) => e.classList.toggle('cache', !v));
   addEventListener('scroll', () => {
     const y = scrollY; if (y < 80) { clearTimeout(t); montre(true); } else if (y > y0 + 3) { clearTimeout(t); montre(false); } else if (y < y0 - 3) { montre(true); clearTimeout(t); t = setTimeout(() => montre(false), 2600); }
     y0 = y;

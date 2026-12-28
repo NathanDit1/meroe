@@ -229,7 +229,7 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
   }
 
   /* ---------- Couleur du menu : celle qui se lit sur ce qui passe dessous ---------- */
-  let tonVu = '', tonDeScene = '';
+  let tonVu = '', tonDeScene = '', inverse = false;
   const barre = $('meta[name="theme-color"]');
   const ton = (t) => {
     if (!t || t === tonVu) return;
@@ -240,18 +240,22 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
     root.classList.toggle('nuit', t === 'blanc');
   };
   let yVu = 0, monte = true;
-  function tonScene(t) {
-    if (t === tonDeScene) return;
-    tonDeScene = t;
-    if (vueEl && !enPassage) regleTon(vueEl);
+  function tonScene(t, inv) {
+    if (t === tonDeScene && !!inv === inverse) return;
+    tonDeScene = t; inverse = !!inv;
+    if (vueEl && (!enPassage || porteOuvre)) regleTon(vueEl);
   }
   function regleTon(el) {
-    let t = '', libre = true;
+    let t = '', libre = true, inv = false;
     $$('[data-ton]', el).forEach((s) => {
       const r = s.getBoundingClientRect();
-      if (r.top <= 36 && r.bottom > 36) libre = s.matches(bouge() ? '.enfilade,.accueil,.une,.forme' : '.accueil,.une') && !(s.classList.contains('suite') && (!el._scene || !el._scene.dansScene()));
-      if (r.top <= 36 && r.bottom > 36) t = s.classList.contains('enfilade') ? (s.classList.contains('suite') && (!el._scene || !el._scene.dansScene()) ? t : tonDeScene || s.dataset.ton) : s.dataset.ton;
+      if (r.top > 36 || r.bottom <= 36) return;
+      const part = s.classList.contains('enfilade') && r.bottom < window.innerHeight - 2;   // la scène s'en va vers le haut, avec son texte
+      libre = s.matches(bouge() ? '.enfilade,.accueil,.une,.forme' : '.accueil,.une') && !part && !(s.classList.contains('suite') && (!el._scene || !el._scene.dansScene()));
+      t = s.classList.contains('enfilade') ? (s.classList.contains('suite') && (!el._scene || !el._scene.dansScene()) ? t : tonDeScene || s.dataset.ton) : s.dataset.ton;
+      inv = inverse && !part && s.matches('.enfilade.accueil');
     });
+    tete.classList.toggle('inverse', inv);
     ton(t);
     const y = window.scrollY;
     if (Math.abs(y - yVu) > 5) { monte = y < yVu; yVu = y; }
@@ -264,7 +268,7 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
   }
 
   /* ---------- Vie de la page affichée ---------- */
-  let vueEl = null, vie = [], attend = 0, enPassage = false;
+  let vueEl = null, vie = [], attend = 0, enPassage = false, porteOuvre = false;   // porteOuvre : la porte du projet choisi finit de s'ouvrir, le menu suit
   function bat() { attend = 0; vie.forEach((v) => { if (v.defile) v.defile(); }); if (vueEl && !enPassage) regleTon(vueEl); }
   const demande = () => { if (!attend) attend = requestAnimationFrame(bat); };
   function mesureTout() { vie.forEach((v) => { if (v.mesure) v.mesure(); }); demande(); }
@@ -341,9 +345,9 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
       mesureTout(); bat();
     };
     const anime = bouge() && !premier;
-    if (anime) { enPassage = true; if (!o.direct) neuve.classList.add('arrive'); }
+    if (anime) { enPassage = true; tete.classList.remove('inverse'); if (!o.direct) neuve.classList.add('arrive'); }
     pages.appendChild(neuve);
-    tonDeScene = '';
+    tonDeScene = ''; inverse = false;
     vueEl = neuve;
     vie = (ROUTES[route] || vProjet)(neuve, route) || [];
     if (o.noeud && projet) { const im = $('img', o.noeud); im.alt = parN[route.slice(1)].ph.une.leg; im.style.transform = ''; $('.une picture', neuve).replaceWith(o.noeud); }
@@ -415,8 +419,8 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
       // dans la suite de portes : la porte du projet finit de s'ouvrir, puis la page se construit autour de l'image
       const i = a.dataset.plaque ? CHOIX.indexOf(parN[a.dataset.plaque]) : +et.dataset.i;
       if (i === 0 && vueEl.contains($('.accueil', vueEl)) && a.classList.contains('salle') && st.entiere() !== 0 && window.scrollY < window.innerHeight * .5) { glisse(st.position(0)); return; }
-      arrete(); enPassage = true;
-      const pars = () => { enPassage = false; va(r, reprend(st.image(i))); };
+      arrete(); enPassage = porteOuvre = true;
+      const pars = () => { enPassage = porteOuvre = false; va(r, reprend(st.image(i))); };
       if (st.entiere() === i) pars(); else st.ouvre(i, pars);
       return;
     }

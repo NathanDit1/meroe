@@ -3,6 +3,7 @@
 (() => {
   'use strict';
   const D = window.MEROE, X = window.DESSIN, root = document.documentElement;
+  const L = window.MEROE_LOGO;                                 // le logo et l'ouverture de l'accueil (logo.js)
   const A = window.MEROE_ANIM || null;                         // propositions d'animations (anim.js) ; le site marche sans
   const $ = (s, c) => (c || document).querySelector(s);
   const $$ = (s, c) => Array.from((c || document).querySelectorAll(s));
@@ -74,24 +75,20 @@
   };
 
   /* ---------- Accueil ---------- */
+  // un projet de l'ouverture : son nom à hauteur de son assise, l'image qui partira vers sa page, sa légende quand la bande est ouverte
+  const etage = (p) => '<a class="h-rang" href="#p' + p.n + '" data-n="' + p.n + '"><span class="h-meta mono"><span>' + p.n + '</span><span>' + p.lieu + ' (' + p.dep + ')</span><span>' + p.an + '</span><span>' + p.statut + '</span></span><span class="h-titre">' + p.nom + '</span><span class="cadre"><img class="ph" alt=""></span><span class="h-leg" aria-hidden="true"><span class="h-leg-nom">' + p.nom + '</span><span class="h-leg-suite mono">' + p.n + ' · ' + p.lieu + ', ' + p.an + '</span></span></a>';
   function vAccueil() {
-    const u = parN[D.une];
+    const prelude = root.dataset.joue === '1' ? ' h-prelude' : '';
     vueEl.innerHTML = `
 <section class="hero" aria-label="Ouverture">
-<div class="hero-pin">
-<div class="hero-photo" aria-hidden="true"></div>
-<div class="hero-center">
-<div class="name-wrap"><h1 class="name" aria-label="MEROE"><span class="l" aria-hidden="true">M</span><span class="l" aria-hidden="true">E</span><span class="l" aria-hidden="true">R</span><span class="o" aria-hidden="true"></span><span class="l" aria-hidden="true">E</span></h1></div>
-<p class="hero-phrase hero-ui">Architecture. Des volumes nets, peu de matières, la lumière pour premier matériau.</p>
-</div>
-<div class="hero-index hero-ui mono">
-<div class="hero-index-head"><span>Projets choisis</span><span class="cue">Défiler <svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 0V11M1 7l4 4 4-4"/></svg></span></div>
-${[recents[0], recents[1], recents[2]].map(rang).join('')}
-</div>
-<p class="hero-caption mono"><span>${u.n} · ${u.nom} · ${u.lieu}, ${u.an}</span><a href="#p${u.n}">Voir le projet</a></p>
+<div class="hero-pin${prelude}">
+<div class="h-socle"><h1 class="h-nom">${L.nom}</h1><span class="cue mono" aria-hidden="true">Défiler <svg viewBox="0 0 10 12"><path d="M5 0V11M1 7l4 4 4-4"/></svg></span></div>
+<div class="h-etages">${recents.slice(0, 3).map(etage).join('')}</div>
+<p class="h-marque" aria-hidden="true"><span>${L.nom}</span></p>
+<div class="h-signe" aria-hidden="true"></div>
+<canvas class="h-toile" aria-hidden="true"></canvas>
 </div>
 </section>
-<figure class="hero-still"><div class="still-img" aria-hidden="true"></div><figcaption class="mono"><span>${u.n} · ${u.nom} · ${u.lieu}, ${u.an}</span><a href="#p${u.n}">Voir le projet</a></figcaption></figure>
 
 <section class="intro">
 <h2 class="mono">Agence</h2>
@@ -105,15 +102,15 @@ ${choix()}
 
 ${bandeMeroe('t-meroe', 'Méroé', 'Des pyramides étroites et raides, alignées sur une ligne de crête.', [
     'Méroé fut la capitale du royaume de Koush, au bord du Nil, dans l’actuel Soudan. Ses pyramides montent à environ 70°, contre 52° à Gizeh, et chacune a sa chapelle, ouverte par un pylône.',
-    'Le site lui emprunte une géométrie, pas un décor : le triangle aigu, le sommet tronqué, le seuil entre deux môles, l’ombre nette sur le sable.'
+    'Le site lui emprunte une géométrie, pas un décor : des assises posées l’une sur l’autre, une pente raide, un sommet tronqué, l’ombre nette sur le sable.'
   ], 'accueil', '<a href="#agence">L’agence et son nom</a>')}
 
 <section class="bref" aria-labelledby="t-actus">
 <div class="sec-tete"><h2 class="mono" id="t-actus">Actualités</h2><a class="more mono" href="#actualites">Toutes les actualités</a></div>
 <div class="actus">${D.actus.slice(0, 3).map((a) => actu(a, false)).join('')}</div>
 </section>`;
-    const o = portail(u), f = legendeFixe();
-    return f ? { mesure() { o.mesure(); f(); }, scroll() { o.scroll(); f(); }, quitte: o.quitte } : o;
+    const o = L.ouverture({ hero: $('.hero', vueEl), pin: $('.hero-pin', vueEl), liens: $$('.h-rang', vueEl), bouge: motionOn }), f = legendeFixe();
+    return Object.assign({}, o, f ? { mesure() { o.mesure(); f(); }, scroll() { o.scroll(); f(); } } : null);
   }
 
   /* Les projets choisis de l'accueil se montrent de trois façons (réglage « Projets à l'accueil » du panneau
@@ -156,83 +153,6 @@ ${bandeMeroe('t-meroe', 'Méroé', 'Des pyramides étroites et raides, alignées
       let pres = null, d = 1e9;
       ims.forEach((el) => { const r = el.getBoundingClientRect(), e = Math.abs(r.top + r.height / 2 - mi); if (e < d) { d = e; pres = el; } });
       if (pres && pres.dataset.n !== vuN) { vuN = pres.dataset.n; ecrit(parN[vuN]); }
-    };
-  }
-
-  /* Le O du nom s'ouvre sur l'image du projet à la une. */
-  function portail(u) {
-    const hero = $('.hero', vueEl), pin = $('.hero-pin', vueEl), wrap = $('.name-wrap', vueEl), ring = $('.o', vueEl), photo = $('.hero-photo', vueEl), still = $('.still-img', vueEl);
-    let geo = null, target = 0, cur = 0, raf = 0, last = 0, ratio = 0;
-
-    let enPhoto = !!photoDe(u, 'axo');
-    function image() {
-      if (enPhoto) {                                           // une photographie se recadre seule à la taille de l'écran
-        if (ratio) return;
-        ratio = -1;
-        photo.innerHTML = still.innerHTML = balise(photoDe(u, 'axo'), '', 2000, '');
-        $('img', photo).addEventListener('error', () => { enPhoto = false; ratio = 0; image(); });
-        return;
-      }
-      const r = Math.round(pin.clientWidth / (pin.clientHeight || 1) * 20) / 20;
-      if (!r || r === ratio) return;
-      ratio = r;
-      const s = X.vue(u.m, { az: -74, el: 8, ratio: r, marge: r < 1 ? .08 : .25, vise: [15, 11, 5.4], horizon: 80 });
-      photo.innerHTML = s;
-      still.innerHTML = s;
-    }
-    function measure() {
-      wrap.style.transform = 'none';
-      const W = pin.clientWidth, H = pin.clientHeight, pr = pin.getBoundingClientRect(), wr = wrap.getBoundingClientRect(), r = ring.getBoundingClientRect();
-      const b = parseFloat(getComputedStyle(ring).borderTopWidth) || 0;
-      const irx = r.width / 2 - b, iry = r.height / 2 - b;   // demi-axes du trou de la lettre
-      const rx = irx + b * .5, ry = iry + b * .5;            // l'image passe sous l'anneau, pour un bord net
-      geo = {
-        W: W, H: H, rx: rx, ry: ry,
-        cx: r.left - pr.left + r.width / 2, cy: r.top - pr.top + r.height / 2,
-        sEnd: 1.06 * Math.hypot(W / 2 / irx, H / 2 / iry),   // le trou couvre alors tout l'écran
-        k0: 1.03 * Math.max(2 * rx / W, 2 * ry / H)          // l'image tient d'abord dans la lettre
-      };
-      wrap.style.transformOrigin = (r.left - wr.left + r.width / 2) + 'px ' + (r.top - wr.top + r.height / 2) + 'px';
-    }
-    function render(p) {
-      if (!geo) return;
-      const g = geo, e = smooth(p);
-      const s = Math.exp(Math.log(g.sEnd) * e);                // croissance régulière à l'œil
-      const eFull = Math.log(1 / g.k0) / Math.log(g.sEnd);     // moment où l'image atteint le plein écran
-      const d = smooth(clamp(e / eFull, 0, 1));                // le O glisse vers le centre de l'écran
-      const tx = (g.W / 2 - g.cx) * d, ty = (g.H / 2 - g.cy) * d, k = Math.min(1, g.k0 * s);
-      wrap.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
-      wrap.style.visibility = p >= .995 ? 'hidden' : 'visible';
-      photo.style.transform = 'translate(' + (g.cx + tx - g.W / 2) + 'px,' + (g.cy + ty - g.H / 2) + 'px) scale(' + k + ')';
-      photo.style.clipPath = 'ellipse(' + (g.rx * s / k) + 'px ' + (g.ry * s / k) + 'px at 50% 50%)';
-      pin.style.setProperty('--ui', String(clamp(1 - p / .1, 0, 1)));
-      pin.classList.toggle('ui-off', p > .1);
-      hero.classList.toggle('is-open', p >= .97);
-    }
-    function tick(now) {
-      raf = 0;
-      const dt = last ? now - last : 16.7;
-      cur += (target - cur) * (1 - Math.exp(-dt / 90));        // lisse les crans de la molette, à toute cadence
-      if (Math.abs(target - cur) < .0005) cur = target;
-      render(cur);
-      if (cur !== target) { last = now; raf = requestAnimationFrame(tick); } else last = 0;
-    }
-    function scroll() {
-      const vh = pin.clientHeight || window.innerHeight, top = -hero.getBoundingClientRect().top, on = motionOn();
-      root.classList.toggle('past-name', top > vh * (on ? 1.4 : .6));
-      if (!on) return;
-      target = clamp(top / (vh * 1.5), 0, 1);
-      if (!raf) raf = requestAnimationFrame(tick);
-    }
-    return {
-      mesure() {
-        image();
-        measure();
-        if (motionOn()) { scroll(); cur = target; } else { cur = target = 0; scroll(); }
-        render(cur);
-      },
-      scroll: scroll,
-      quitte() { if (raf) cancelAnimationFrame(raf); root.classList.remove('past-name'); }
     };
   }
 
@@ -484,8 +404,8 @@ ${bandeMeroe('t-nom', 'Le nom', '[Pourquoi l’agence s’appelle MEROE : à éc
   ], 'agence', '<span>Chiffres à sourcer sur le site définitif</span>')}
 <section class="emprunts">
 <h2 class="mono">Quatre emprunts à Méroé</h2>
-${emprunt('<path d="M2 82 30 2 58 82Z" fill="currentColor"/>', 'Le triangle aigu', 'Deux de base pour trois de haut, environ 70° de pente. C’est le signe de chaque projet.')}
-${emprunt('<path d="M2 82 21 28 39 28 58 82Z" fill="currentColor"/>', 'Le sommet tronqué', 'Les pyramides de Méroé finissent à plat. Le signe tronqué marque les projets de concours.')}
+${emprunt('<g transform="translate(37.7 2) scale(2.667)" fill="currentColor"><path d="M-3.4 0H3.4L6.33 8.8H-6.33ZM-6.93 10.6H6.93L9.87 19.4H-9.87ZM-10.47 21.2H10.47L13.4 30H-13.4Z"/></g>', 'Les assises', 'Des rangs de pierre posés l’un sur l’autre. Le logo en a trois ; dans la liste des projets, elles se remplissent avec l’avancement.')}
+${emprunt('<path d="M2 82 21 28 39 28 58 82Z" fill="currentColor"/>', 'Le sommet tronqué', 'Les pyramides de Méroé sont raides, environ 70° de pente, et finissent à plat. Le logo garde les deux.')}
 ${emprunt('<path d="M2 82 8 14 34 14 37 82ZM47 82 50 14 76 14 82 82ZM35 34H49V44H35Z" fill="currentColor"/>', 'Le seuil', 'Deux môles et une porte : le pylône. Les images du site entrent par ce cadre aux côtés inclinés.')}
 ${emprunt('<path d="M2 82 13 50 24 82ZM22 82 42 24 62 82ZM58 82 72 42 86 82ZM82 82 97 38 104 38 119 82Z" fill="currentColor"/>', 'La ligne de crête', 'Des pyramides de tailles différentes sur une même ligne : c’est l’index des projets.')}
 </section>
@@ -682,6 +602,7 @@ ${principe('03', 'Faire durer', 'Des volumes simples, faciles à entretenir, que
     if (!boutonNb) return;
     boutonNb.setAttribute('aria-pressed', String(enNb));
     boutonNb.textContent = enNb ? 'Photos\u00a0: noir et blanc' : 'Photos\u00a0: couleur';
+    if (courante && courante.couleur) courante.couleur();
   }
   if (boutonNb) boutonNb.addEventListener('click', () => { enNb = !enNb; regleNb(); });
 
@@ -704,6 +625,7 @@ ${principe('03', 'Faire durer', 'Des volumes simples, faciles à entretenir, que
     route: () => nom,
     redessine: () => montre(nom || lire(), true),
     modeIndex: (m) => { etat.mode = m; },
-    imageUne: () => vue(parN[D.une], 'axo', null, true)
+    entree: (fini) => !!(courante && courante.entree) && (courante.entree(fini), true),   // l'ouverture animée, si la page en a une
+    saute: () => { if (courante && courante.saute) courante.saute(); }
   });
 })();

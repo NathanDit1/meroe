@@ -192,5 +192,5 @@
     }
   };
 
-  G.MEROE = { projets: projets, actus: actus, meroe: meroe, photos: photos, une: '021' };
+  G.MEROE = { projets: projets, actus: actus, meroe: meroe, photos: photos };
 })(window);

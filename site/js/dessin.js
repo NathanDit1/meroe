@@ -22,6 +22,7 @@
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const unit = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const f2 = (v) => String(Math.round(v * 100) / 100);
   const f1 = (n) => Math.round(n * 10) / 10;
   const chemin = (pts) => 'M' + pts.map((p) => f1(p[0]) + ' ' + f1(p[1])).join('L') + 'Z';
   const fine = ' vector-effect="non-scaling-stroke"';
@@ -396,14 +397,16 @@
     return s + echelle(k, 60, H - 60) + '</svg>';
   }
 
-  /* ---------- Le signe d'un projet : un triangle de 2 sur 3, dont l'état dit le statut ---------- */
+  /* ---------- Le signe d'un projet : le logo, dont les assises se remplissent avec l'avancement ---------- */
+  const PLEINES = { 'Livré': 3, 'En chantier': 2, 'Études': 1, 'Concours': 0 };
   function signe(statut) {
-    const trait = ' fill="none" stroke="currentColor" stroke-width="1.3"' + fine;
-    const d = statut === 'Livré' ? '<path d="M0 30 10 0 20 30Z" fill="currentColor"/>'
-      : statut === 'En chantier' ? '<path d="M.9 29.3 10 2.2 19.1 29.3Z"' + trait + '/><path d="M0 30 5 15 15 15 20 30Z" fill="currentColor"/>'
-      : statut === 'Concours' ? '<path d="M.9 29.3 7.2 10.4 12.8 10.4 19.1 29.3Z"' + trait + '/>'
-      : '<path d="M.9 29.3 10 2.2 19.1 29.3Z"' + trait + '/>';
-    return '<svg class="sg" viewBox="0 0 20 30" aria-hidden="true" focusable="false">' + d + '</svg>';
+    const n = statut in PLEINES ? PLEINES[statut] : 0;
+    const d = [0, 1, 2].map((i) => {                           // 0 = sommet ; la base se remplit la première
+      const plein = 2 - i < n, y = i * 10.6, r = plein ? 0 : .9, h = y / 3 + 3.4, b = h + 8.8 / 3, k = r * .72;
+      const p = 'M' + f2(-h + k) + ' ' + f2(y + r) + 'H' + f2(h - k) + 'L' + f2(b - r * 1.38) + ' ' + f2(y + 8.8 - r) + 'H' + f2(-b + r * 1.38) + 'Z';
+      return '<path d="' + p + '"' + (plein ? ' fill="currentColor"' : ' fill="none" stroke="currentColor" stroke-width="1.2"' + fine) + '/>';
+    }).join('');
+    return '<svg class="sg" viewBox="-13.4 0 26.8 30" aria-hidden="true" focusable="false">' + d + '</svg>';
   }
 
   G.DESSIN = { vue: vue, coupe: coupe, signe: signe };

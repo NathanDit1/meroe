@@ -1,7 +1,7 @@
 /* site.css : maquette du site MEROE.
-   Noir sur blanc, deux caractères (Jost et DM Mono). La couleur vient des images seules :
-   un sol de sable sous un soleil bas. Le thème Méroé tient à la géométrie : le triangle
-   aigu de 2 sur 3, le cadre en pylône, la ligne de crête, l'ombre nette. */
+   Noir sur blanc, deux caractères (Jost et DM Mono) et celui du logo (Archivo). La couleur vient des images seules :
+   un sol de sable sous un soleil bas. Le thème Méroé tient à la géométrie : les trois assises
+   du logo, la pente raide, le cadre en pylône, la ligne de crête, l'ombre nette. */
 :root{
   --encre:#111110;
   --papier:#FFFFFF;
@@ -13,13 +13,16 @@
   --ciel:#F3EBDC;    /* leur ciel */
   --display:'Jost','Century Gothic',Futura,sans-serif;
   --mono:'DM Mono','SFMono-Regular',Menlo,monospace;
+  --marque:'Archivo','Helvetica Neue',Arial,sans-serif;   /* le logo seul */
   --gut:clamp(16px,3.2vw,48px);
   --ecran:100vh;
+  --plein:100vh;
   --u:clamp(.55px,.085vw,1.25px);
   --doux:cubic-bezier(.2,.7,.1,1);
   color-scheme:light;
 }
-@supports (height:100svh){:root{--ecran:100svh}}
+@supports (height:100svh){:root{--ecran:100svh}}   /* l'écran, barres du navigateur dépliées */
+@supports (height:100lvh){:root{--plein:100lvh}}   /* l'écran, barres repliées */
 
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -31,20 +34,24 @@ h1,h2,h3,p,dl,dd,figure{margin:0}
 [hidden]{display:none !important}
 .mono{font-family:var(--mono);font-size:13px;font-weight:400;line-height:1.4;letter-spacing:.06em;text-transform:uppercase}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.sg{display:block;flex:none;width:14px;height:21px;overflow:visible}
+.sg{display:block;flex:none;width:18px;height:20px;overflow:visible}
 .gris{color:var(--gris)}
 .u{text-transform:none}
+/* Le logo : trois assises, puis le nom. */
+.logo{display:inline-flex;align-items:center;gap:.5em;font:800 19px/1 var(--marque);font-stretch:118%;letter-spacing:-.01em;text-transform:none;text-decoration:none;white-space:nowrap}
+.logo span span,.h-nom span,.h-marque span span{font-weight:400;font-stretch:100%;letter-spacing:-.005em}
+.signe{display:block;flex:none;width:auto;height:1.02em;overflow:visible;fill:currentColor}
 
 /* ---------- Navigation ---------- */
 /* Chaque mot du menu porte son fond de papier : invisible sur le blanc, lisible sur l'image et sur le noir. */
-.nav{position:fixed;inset:0 0 auto 0;z-index:40;display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:19px calc(var(--gut) - 6px);pointer-events:none}
+.nav{position:fixed;inset:0 0 auto 0;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:24px;padding:19px calc(var(--gut) - 6px);pointer-events:none}
 .nav a,.nav .where,.nav-menu{padding:3px 6px;background:var(--papier);color:var(--encre)}
 .nav a,.nav-menu{pointer-events:auto;text-decoration:none}
 .nav a:hover,.nav a[aria-current="page"]{text-decoration:underline}
 .nav-menu{display:none;border:0;cursor:pointer}
-.nav-id{display:grid;justify-items:start}
+.nav-id{display:grid;justify-items:start;align-items:center}
 .nav-id > *{grid-area:1 / 1;transition:opacity .35s,visibility 0s}
-.nav-id .brand{letter-spacing:.24em;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+.nav-id .brand{opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 .past-name .nav-id .brand,.interne .nav-id .brand,.menu-ouvert .nav-id .brand{opacity:1;visibility:visible;transition:opacity .35s,visibility 0s}
 .past-name .where,.interne .where,.menu-ouvert .where{opacity:0}
 .nav-links{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px clamp(12px,2vw,28px)}
@@ -57,7 +64,7 @@ h1,h2,h3,p,dl,dd,figure{margin:0}
 .menu-liens a:nth-child(4){animation-delay:.12s}
 .menu-liens a:nth-child(5){animation-delay:.16s}
 .menu-crete{display:flex;align-items:flex-end;justify-content:space-between;padding:0 4%;border-bottom:1px solid #fff}
-.menu-crete .sg{width:calc(var(--w) * .5px);height:calc(var(--w) * .75px)}
+.menu-crete .sg{width:calc(var(--w) * .67px);height:calc(var(--w) * .75px)}
 .menu-pied{display:flex;justify-content:space-between;gap:16px;color:var(--pale)}
 .menu-ouvert{overflow:hidden}
 
@@ -100,30 +107,42 @@ h1,h2,h3,p,dl,dd,figure{margin:0}
 .anim .reveal-lines .ln{transition:transform .9s var(--doux),opacity .9s;transition-delay:calc(var(--i) * 90ms)}
 .anim .reveal-lines:not(.in) .ln{transform:translateY(.55em);opacity:.28}
 
-/* ---------- Accueil : le O s'ouvre sur l'image ---------- */
-.hero{height:calc(var(--ecran) * 3)}
-.hero-pin{position:sticky;top:0;display:grid;grid-template-rows:64px minmax(0,1fr) auto;height:var(--ecran);overflow:hidden;background:var(--papier)}
-.hero-photo{position:absolute;inset:0;z-index:1;transform-origin:50% 50%;background:var(--sable)}
-.hero-photo svg,.still-img svg{display:block;width:100%;height:100%}
-.hero-photo img,.still-img img{display:block;width:100%;height:100%;object-fit:cover}
-.hero-center{grid-row:2;position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,24px);min-height:0;padding:0 var(--gut)}
-.name{--fs:min(17.5vw,calc(var(--ecran) * .3),300px);display:flex;align-items:baseline;padding-left:.1em;font:300 var(--fs)/1 var(--display);letter-spacing:.1em;white-space:nowrap}
-.l{display:inline-block;animation:monte .9s var(--doux) backwards}
-.l:nth-child(2){animation-delay:.06s}
-.l:nth-child(3){animation-delay:.12s}
-.l:nth-child(5){animation-delay:.24s}
-.o{position:relative;top:.012em;flex:none;width:.698em;height:.722em;margin:0 .143em 0 .044em;border:.0595em solid var(--encre);border-radius:50%}
-.hero-ui{opacity:var(--ui,1);animation:paru .8s .35s backwards}
-.ui-off .hero-ui{visibility:hidden}
-.hero-phrase{max-width:40ch;text-align:center;text-wrap:balance;font-weight:300;font-size:clamp(17px,1.9vw,26px);line-height:1.3;color:var(--gris)}
-.hero-index{grid-row:3;position:relative;z-index:2;padding:0 var(--gut) 20px}
-.hero-index-head{display:flex;justify-content:space-between;gap:24px;padding-bottom:10px;color:var(--gris)}
+/* ---------- Accueil : le logo est une fenêtre sur les projets (logo.js dessine les images) ---------- */
+/* Les noms sont écrits à hauteur de leur assise, chacun sur sa ligne de niveau ; le nom de l'agence tient sous la ligne de sol.
+   Le canevas passe par-dessus : quand une assise s'élargit, elle recouvre les noms ; quand elle se retire, elle les découvre. */
+.hero{height:calc(var(--ecran) * 1.5 + var(--plein))}
+.hero-pin{--e:var(--ecran);--socle:clamp(96px,17vh,170px);--hs:min(calc(var(--e) - 86px - var(--socle)),46vw);position:sticky;top:0;display:grid;grid-template-rows:calc(var(--e) - var(--hs) - var(--socle)) var(--hs) var(--socle);height:var(--plein);padding:0 var(--gut);overflow:hidden;background:var(--papier)}
+.h-toile{position:absolute;inset:0;z-index:2;display:block;width:100%;height:100%;pointer-events:none}
+.h-signe{position:absolute;right:var(--gut);top:calc(var(--e) - var(--socle) - var(--hs));height:var(--hs);aspect-ratio:26.8 / 30;pointer-events:none}
+.h-etages{grid-row:2;display:grid;grid-template-rows:8.8fr 10.6fr 10.6fr;min-width:0}
+.h-rang{display:flex;flex-direction:column;justify-content:flex-end;gap:clamp(4px,.9vh,10px);padding-bottom:clamp(9px,1.7vh,17px);border-bottom:1px solid var(--encre);color:inherit;text-decoration:none}
+.h-meta{display:flex;flex-wrap:wrap;gap:2px clamp(12px,1.5vw,24px);color:var(--gris)}
+.h-meta > :first-child{color:var(--encre)}
+.h-titre{max-width:calc(100% - var(--hs) * .9);font:300 clamp(24px,3.5vw,60px)/1.02 var(--display);letter-spacing:-.014em}
+.h-meta,.h-titre{transition:opacity .3s}
+@media (hover:hover){.h-etages:hover .h-rang:not(:hover) > :is(.h-meta,.h-titre){opacity:.3}}
+.h-socle{grid-row:3;display:flex;justify-content:space-between;align-items:center;gap:24px;min-width:0}
+.h-nom{margin-left:-.035em;font:800 min(7.9vw,calc(var(--socle) * .74))/1 var(--marque);font-stretch:118%;letter-spacing:-.025em;white-space:nowrap}
+.h-socle .cue{align-self:flex-start;padding-top:16px;color:var(--gris)}
 .cue{display:inline-flex;align-items:center;gap:8px}
 .cue svg{width:10px;height:12px;fill:none;stroke:currentColor;stroke-width:1.2}
-.hero-caption{position:absolute;z-index:3;left:calc(var(--gut) - 6px);right:var(--gut);bottom:26px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .5s,transform .5s,visibility 0s .5s}
-.hero-caption > *,.hero-still figcaption{padding:3px 6px;background:var(--papier);color:var(--encre)}
-.hero.is-open .hero-caption{opacity:1;visibility:visible;transform:none;transition:opacity .5s,transform .5s,visibility 0s}
-.hero-still{display:none}
+/* le lien couvre aussi son assise : une zone sensible, taillée comme elle, avec l'image qui volera vers la page du projet */
+.h-rang .cadre{position:absolute;z-index:1;opacity:0;background:none}
+/* bande ouverte : le nom du projet est posé sur la photo, sur un fond de papier */
+.h-leg{position:absolute;z-index:3;left:calc(var(--gut) - 6px);top:0;display:flex;flex-wrap:wrap;align-items:flex-end;gap:0;padding-bottom:clamp(12px,2.4vh,24px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}
+.h-leg > span{background:var(--papier);color:var(--encre)}
+.h-leg-nom{padding:.12em .3em .16em;font:300 clamp(22px,2.7vw,44px)/1.1 var(--display);letter-spacing:-.012em}
+.h-leg-suite{padding:7px 10px 7px 8px}
+.h-ouvert .h-leg{opacity:1;visibility:visible;transition:opacity .4s,visibility 0s}
+.h-ouvert .h-rang:nth-child(2) .h-leg{transition-delay:.06s}
+.h-ouvert .h-rang:nth-child(1) .h-leg{transition-delay:.12s}
+/* pendant l'entrée : le logo seul au milieu de l'écran, son nom dessous */
+.h-marque{position:absolute;left:50%;z-index:1;overflow:hidden;padding:.1em 0;font:800 38px/1.1 var(--marque);font-stretch:118%;letter-spacing:-.015em;white-space:nowrap;translate:-50% 0;visibility:hidden}
+.h-marque > span{display:block;transform:translateY(120%)}
+.h-nomme .h-marque{visibility:visible}
+.h-nomme .h-marque > span{transform:none;transition:transform .7s var(--doux)}
+.h-prelude :is(.h-meta,.h-titre,.h-socle){visibility:hidden}
+.h-prelude .h-rang{border-color:transparent}
 @keyframes monte{from{transform:translateY(.22em);opacity:0}}
 @keyframes paru{from{opacity:0}}
 
@@ -173,7 +192,7 @@ h1,h2,h3,p,dl,dd,figure{margin:0}
 /* ---------- Projets : la ligne de crête, la planche, la liste ---------- */
 .crete{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:0 var(--gut) 64px;padding:0 6%;border-bottom:1px solid var(--encre)}
 .pic{position:relative;display:flex;align-items:flex-end;justify-content:center;min-width:44px;min-height:44px;color:inherit;text-decoration:none;transition:opacity .25s}
-.pic .sg{width:calc(var(--w) * var(--u));height:calc(var(--w) * var(--u) * 1.5);transform-origin:50% 100%}
+.pic .sg{width:calc(var(--w) * var(--u) * 1.34);height:calc(var(--w) * var(--u) * 1.5);transform-origin:50% 100%}
 .pic .mono{position:absolute;left:50%;top:calc(100% + 10px);transform:translateX(-50%);color:var(--gris);white-space:nowrap}
 .crete.has-hot .pic:not(.hot){opacity:.25}
 .anim .crete .sg{transition:transform 1s var(--doux),opacity 1s;transition-delay:calc(var(--i) * 90ms)}
@@ -298,7 +317,7 @@ h1,h2,h3,p,dl,dd,figure{margin:0}
 .foot-cols h2{margin-bottom:8px;color:var(--pale)}
 .foot-cols a{text-decoration:none}
 .foot-cols a:hover{text-decoration:underline}
-.wordmark{margin:clamp(40px,9vh,120px) 0 0 -.047em;font:300 26vw/.86 var(--display);font-size:calc(100cqw / 3.5);letter-spacing:.1em;white-space:nowrap}
+.wordmark{display:flex;gap:.34em;margin:clamp(40px,9vh,120px) 0 0;font-size:8.6vw;font-size:calc(100cqw / 11.55)}
 .anim .wordmark{transition:transform 1.1s var(--doux),opacity 1.1s}
 .anim .wordmark:not(.in){transform:translateY(14%);opacity:.3}
 .foot-end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;margin-top:28px;padding-top:14px;border-top:1px solid var(--gris);color:var(--pale)}
@@ -310,16 +329,24 @@ h1,h2,h3,p,dl,dd,figure{margin:0}
 
 /* ---------- Animations coupées : la page reste complète ---------- */
 .no-motion .hero{height:auto}
-.no-motion .hero-pin{position:relative;height:min(var(--ecran),900px)}
-.no-motion .hero-photo,.no-motion .hero-caption{display:none}
-.no-motion .hero-still{display:block;position:relative;height:min(var(--ecran),900px);background:var(--sable)}
-.no-motion .still-img{position:absolute;inset:0}
-.no-motion .hero-still figcaption{position:absolute;left:calc(var(--gut) - 6px);bottom:26px;display:flex;gap:18px}
+.no-motion .hero-pin{--e:min(var(--ecran),900px);position:relative;height:var(--e)}
 .no-motion *,.no-motion *::before,.no-motion *::after{animation:none !important;transition:none !important}
-@media (prefers-reduced-motion:reduce){.l,.hero-ui,.titre,.p-titre,.menu-liens a{animation:none}}
+@media (prefers-reduced-motion:reduce){.titre,.p-titre,.menu-liens a{animation:none}}
 
 /* ---------- Écrans étroits ou bas ---------- */
-@media (max-height:640px){.hero-index .row{display:none}}
+/* debout : le logo prend la largeur, le nom et la liste des projets passent dessous */
+@media (max-width:760px),(max-aspect-ratio:1/1){
+  .hero-pin{--reste:calc(var(--e) - 322px - max(0px,(100vw - 480px) * .3));--hs:min(var(--reste),calc((100vw - 2 * var(--gut)) * 1.119));grid-template-rows:66px var(--hs) auto auto minmax(0,1fr)}
+  .h-signe{right:auto;left:50%;top:66px;translate:-50% 0}
+  .h-socle{grid-row:3;padding:18px 0 14px}
+  .h-nom{font-size:min(9.1vw,64px)}
+  .h-socle .cue{display:none}
+  .h-etages{--jeu:clamp(0px,calc((var(--reste) - var(--hs)) / 6),11px);grid-row:4;display:block}   /* sur un écran haut, la liste respire */
+  .h-rang{flex-direction:row;align-items:baseline;justify-content:space-between;gap:14px;padding:calc(9px + var(--jeu)) 0 calc(10px + var(--jeu));border-top:1px solid var(--filet);border-bottom:0}
+  .h-meta{order:2;flex:none}
+  .h-meta > :nth-child(n+2):not(:nth-child(3)){display:none}
+  .h-titre{max-width:none;font-size:clamp(19px,5vw,30px);font-weight:400;letter-spacing:0}
+}
 @media (max-width:1100px){
   .row{grid-template-columns:28px 56px minmax(0,2.2fr) minmax(0,1.1fr) minmax(0,.8fr) minmax(0,1.3fr) 14px}
   .row > :nth-child(6){display:none}
@@ -333,6 +360,7 @@ h1,h2,h3,p,dl,dd,figure{margin:0}
 }
 @media (max-width:900px){
   .where{display:none}
+  .nav-id .brand{font-size:17px}
   .intro h2,.intro-corps,.meroe-haut h2,.meroe-titre{grid-column:1 / -1}
   .intro h2,.meroe-haut h2{padding-top:0}
   .meroe-bas p,.meroe-bas p:first-child,.meroe-bas .note{grid-column:1 / -1}

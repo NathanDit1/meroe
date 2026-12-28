@@ -58,7 +58,7 @@
   }
 
   /* ---------- Une suite de passages dans une scène qui reste à l'écran ----------
-     el : la section ; o.debut : 1 si la première masse est déjà une pyramide ; o.ton(couleur) : couleur du menu ;
+     el : la section ; o.debut : 1 si la première masse est déjà une pyramide ; o.ton(couleur, inverse) : couleur du menu ;
      o.fin() : appelé quand la dernière porte est franchie ; o.pas : longueur de défilement de chaque temps, en écrans */
   function Passages(el, o) {
     const $ = (s, c) => c.querySelector(s);
@@ -151,7 +151,9 @@
         if (n.plaque) { n.plaque.style.opacity = 1; n.plaque.style.transform = 'translateY(' + px(bas) + ')'; n.plaque.classList.toggle('muet', t.r < .5); }
       }
 
-      if (o.ton) o.ton(i === 0 && o.debut === 1 && q < 1.9 ? 'noir' : !x.im && q > 2.8 ? 'noir' : i === 0 && o.debut !== 1 && q < 1.9 ? '' : 'blanc');
+      // tant que seules des formes noires ou blanches passent sous le menu, il s'inverse le long de leurs arêtes
+      const seuil = i === 0 && o.debut === 1;
+      if (o.ton) o.ton(seuil && q < 1.6 ? 'noir' : !x.im && q > 2.8 ? 'noir' : i === 0 && !seuil && q < 1.9 ? '' : 'blanc', seuil && q < 1.95 || !x.im && q >= 2);
       if (o.suit) o.suit(i, q);
       vuI = q > 2.9 ? i : -1;
       if (o.fin && !fini && i === E.length - 1 && q >= 2.995 && !tenu) { fini = true; o.fin(); }

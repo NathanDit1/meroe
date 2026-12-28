@@ -15,6 +15,8 @@
 .reglage.plie{width:auto}
 .reglage.plie .rg-tete::after{content:"+"}
 .reglage.plie .rg-corps{display:none}
+@media (max-width:1100px){.reglage.plie .rg-etat{display:none}}
+@media (max-height:480px){.reglage{display:none}}
 .rg-props{display:grid;grid-template-columns:1.7fr 1fr 1fr 1fr;gap:6px}
 .rg-props button{min-height:38px;padding:6px 4px;border:1px solid var(--encre);background:none;color:var(--encre)}
 .rg-props button:hover{background:var(--gres)}
@@ -33,56 +35,47 @@
 .rg-choix button:hover{color:var(--encre)}
 .rg-choix button[aria-pressed="true"]{border-bottom-color:var(--encre);color:var(--encre)}
 .rg-note{color:var(--gris)}
-.visio:not([hidden]) ~ .reglage{display:none}
+.visio:not([hidden]) ~ .reglage,.menu-ouvert .reglage{display:none}
 /* ouvert, le panneau ne doit pas cacher les boutons du pied de page */
 @media (min-width:901px){body:has(.reglage:not(.plie)) .foot-end{padding-right:350px}}
 @media (pointer:coarse){.rg-choix{gap:2px 14px}.rg-choix button{padding:8px 0}}
 
 /* ---------- Entrées : le premier écran, avant la page ---------- */
+.nav,.reglage,#propositions{transition:opacity .6s}
+[data-joue] :is(.nav,.reglage,#propositions){opacity:0;pointer-events:none;transition:none}
 .entree{position:fixed;inset:0;z-index:85;overflow:hidden;color:var(--encre)}
 .e-fond{position:absolute;inset:0;background:var(--papier)}
 /* tant que l'entrée joue, les animations d'arrivée de la page attendent dessous */
 [data-joue] #vue *{animation-play-state:paused !important}
-.name.pose .l{animation:none}
+.entree{transition:transform .95s cubic-bezier(.72,0,.18,1)}
+.entree.sort{transform:translateY(-101%)}
 
-/* 1 : un grand compte et une ligne qui traverse le haut de l'écran */
+/* le logo, hors de l'accueil : les trois assises se posent, le nom monte */
+.e-logo{--h:min(42vh,66vw);position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:clamp(18px,3.5vh,34px)}
+.e-logo .signe{height:var(--h)}
+.e-logo path{animation:pose .34s cubic-bezier(.6,0,.9,.6) backwards}
+.e-logo path:nth-child(3){animation-delay:.02s}
+.e-logo path:nth-child(2){animation-delay:.22s}
+.e-logo path:nth-child(1){animation-delay:.42s}
+@keyframes pose{from{transform:translateY(-75px)}}
+.e-logo p{overflow:hidden;padding:.1em 0;font:800 calc(var(--h) * .0884)/1.1 var(--marque);font-stretch:118%;letter-spacing:-.015em;white-space:nowrap}
+.e-logo p > span{display:block;animation:sort-nom .7s var(--doux) .55s backwards}
+.e-logo p span span{font-weight:400;font-stretch:100%;letter-spacing:-.005em}
+@keyframes sort-nom{from{transform:translateY(120%)}}
+
+/* le compte : un grand nombre et une ligne qui traverse le haut de l'écran */
 .e-ligne{position:absolute;left:0;top:0;width:100%;height:3px;background:var(--encre);transform:scaleX(0);transform-origin:0 50%}
-.e-compte{position:absolute;left:calc(var(--gut) - .05em);bottom:clamp(14px,3.4vh,40px);display:flex;font:300 min(38vw,58vh)/.76 var(--display)}
+.e-compte{position:absolute;left:calc(var(--gut) - .05em);bottom:clamp(14px,3.4vh,40px);display:flex;font:300 min(38vw,58vh)/.76 var(--display);transition:transform .95s cubic-bezier(.72,0,.18,1)}
 .e-ch{display:block;width:.57em;text-align:center}
 .e-mention{position:absolute;left:var(--gut);top:22px;color:var(--gris)}
-.e1{transition:transform .95s cubic-bezier(.72,0,.18,1)}
-.e1.sort{transform:translateY(-101%)}
-.e1 .e-compte{transition:transform .95s cubic-bezier(.72,0,.18,1)}
-.e1.sort .e-compte{transform:translateY(55%)}
-
-/* 2 : le logotype seul. Le signe (un triangle de 2 sur 3) se trace, devient le O, puis les lettres montent. */
-.e2 .e-fond{background:var(--gres);transition:opacity .7s ease}
-.e2.clair .e-fond{opacity:0}
-.e2.part,.e3.part{opacity:0;transition:opacity .6s ease}
-.e-nom{position:absolute;margin:0}
-.e-nom.centre{left:50%;top:50%;transform:translate(-50%,-50%)}
-.e-l{display:inline-block;clip-path:inset(-.2em -.2em -.06em -.2em)}
-.e-l > span{display:inline-block;transform:translateY(135%);transition:transform 1s var(--doux)}
-.e2.leve .e-l > span{transform:none}
-.e-l:nth-child(5) > span{transition-delay:.07s}
-.e-l:nth-child(2) > span{transition-delay:.14s}
-.e-l:nth-child(1) > span{transition-delay:.21s}
-.e-o{border-color:transparent}
-.e-o svg{position:absolute;inset:-.0595em;display:block;width:calc(100% + .119em);height:calc(100% + .119em);overflow:visible}
-.e-o path{fill:none;stroke:currentColor;stroke-width:59.5;stroke-linejoin:miter;stroke-miterlimit:8}
-
-/* 3 : une image se découvre au rythme d'un pourcentage, puis va se loger dans le O du nom */
-.e3 .e-fond{transition:opacity .7s ease}
-.e3.clair .e-fond{opacity:0}
-.e-tuile{position:absolute;margin:0;clip-path:inset(calc((1 - var(--p,0)) * 100%) 0 0 0)}
-.e-pc{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+.entree.sort .e-compte{transform:translateY(55%)}
 
 /* ---------- Titres géants et menu écrit comme une phrase ---------- */
 .car{display:inline-block;clip-path:inset(-.3em -.2em -.26em -.2em)}
 .car > span{display:inline-block}
 [data-titres="1"] .tete{padding-top:clamp(64px,10vh,110px)}
 [data-titres="1"] .titre{margin-left:-.055em;font-size:min(23vw,calc(170vw / var(--n,8)));line-height:.84;letter-spacing:-.04em;text-transform:none;white-space:nowrap}
-[data-titres="1"] .tete-bas{margin-top:clamp(26px,5vh,56px)}
+[data-titres="1"] .tete-bas{margin-top:clamp(30px,5.6vw,92px)}
 .anim[data-titres="1"] .titre,.anim[data-titres="1"] .p-titre{animation:none}
 .anim .titre .car > span,.anim .p-titre .car > span{animation:leve 1s var(--doux) backwards;animation-delay:calc(var(--i,0) * 40ms + 90ms)}
 @keyframes leve{from{transform:translateY(180%)}}
@@ -155,7 +148,7 @@
 .anim .pan-nom,.anim .pan-no{transform:translateY(calc(var(--q,0) * 110%))}
 
 /* ---------- Index, mosaïque : petites images, grands numéros, la liste des noms au centre ---------- */
-.mosa{position:relative;padding:0 var(--gut)}
+.mosa{position:relative;padding:0 var(--gut) 130px}   /* la liste collante s'arrête avant la légende des signes */
 .mosa-liste{position:sticky;top:calc(var(--ecran) * .42);z-index:3;display:flex;flex-direction:column;align-items:center;gap:2px;height:0}
 .mosa-liste a{position:relative;padding:2px 8px;background:var(--papier);color:var(--gris);font:300 clamp(17px,1.5vw,22px)/1.25 var(--display);letter-spacing:0;text-transform:none;text-decoration:none;white-space:nowrap;transition:color .3s}
 .mosa-liste a:hover{color:var(--encre)}
