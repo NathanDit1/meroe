@@ -21,7 +21,7 @@ Les grands mots des pages comptent sur une police dont la largeur des lettres va
 | --- | --- |
 | `agence` | phrase d'accueil, téléphone, e-mail, adresse, secteur, équipe, mentions légales |
 | `poles` | les trois pôles : architecture, ingénierie, maîtrise d'œuvre |
-| `types` | les trois types de projets |
+| `types` | les trois types de projets, avec les mots simples de l'accueil (`besoin`, `aide`) et la maquette qui va avec (`maquette`) |
 | `missions` | permis de construire, travaux, mission complète |
 | `expertise` | le lien vers Meroé Expertise : remplir `lien` quand l'adresse existe |
 
@@ -36,8 +36,9 @@ Copier un bloc de la liste `projets`, puis remplir :
 | `type` | `'maisons'`, `'logements'` ou `'public'` |
 | `mission` | `'permis'`, `'travaux'` ou `'complete'` |
 | `fictif` | `true` affiche « Projet fictif ». Effacer la ligne pour un vrai projet |
-| `accroche`, `texte` | une phrase, puis deux paragraphes courts |
-| `couverture` | `large` pour l'ordinateur, `haute` pour le téléphone, `petite` (facultative) pour les vignettes |
+| `accroche` | une phrase, écrite en très grand. Une barre entre deux espaces, « / », dit où aller à la ligne sur ordinateur |
+| `texte` | deux paragraphes courts |
+| `couverture` | `large` pour l'ordinateur, `haute` pour le téléphone, `petite` (facultative) pour les vignettes. `bande` : la hauteur de l'image montrée quand la bande est fermée, page Projets, de 0 (haut) à 100 (bas) |
 | `medias` | les images de la fiche, dans l'ordre d'affichage |
 
 L'ordre de la liste est l'ordre du site. Le premier projet est celui de l'accueil : `scene: true` le relie à la maison qui se construit. Il ne peut y en avoir qu'un.
@@ -56,6 +57,15 @@ Chaque média a un `genre` : `'photo'`, `'rendu'` (3D), `'maquette'` ou `'video'
 - Couverture large : 2000 pixels de large au moins, en paysage. Couverture haute : 1200 × 1800 environ, en portrait.
 - Autres images : 1600 pixels de large, au format WebP ou JPEG, moins de 350 Ko.
 - Vidéos : MP4, 5 à 20 secondes, moins de 6 Mo, sans son.
+
+## Les maquettes blanches
+
+La maison, l'immeuble et le lieu ouvert au public sont des volumes en 3D dessinés pour cette proposition (`js/volumes.js`). Ils ne représentent aucun projet réel. Ils servent à l'accueil, à la page Agence et à « Confier un projet ».
+
+Le dossier `img/maquettes/` contient leurs images fixes, montrées aux visiteurs qui ont coupé les animations ou dont l'appareil n'affiche pas la 3D. On y trouve aussi :
+
+- `equipe-1`, `equipe-2`, `equipe-3` : trois figures qui tiennent la place des portraits. Elles disparaissent dès que `photo` est remplie dans `agence.equipe`. Portraits en 4 × 5, 900 pixels de large environ.
+- `attente` : le dessin affiché dans un emplacement réservé, quand `src` est vide.
 
 ## Avant un vrai lancement
 
