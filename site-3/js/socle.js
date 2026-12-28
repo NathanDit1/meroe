@@ -32,7 +32,9 @@
   const image = (c, o) => { o = o || {}; return `<picture>${c.haute ? `<source media="(max-aspect-ratio: 1/1)" srcset="${c.haute}">` : ''}<img src="${c.large}" alt="${o.muet ? '' : attr(c.alt)}" ${o.tard ? 'loading="lazy"' : ''} decoding="async" style="--p:${c.pos};--ph:${c.posHaute || c.pos}"></picture>`; };
   // la couverture d'un projet : une image qui remplit l'écran, ou la vue du soir placée au millimètre
   const couverture = (p, muet) => p.scene ? `<div class="camera"><img class="soir" style="opacity:1" alt="${muet ? '' : attr(p.couverture.alt)}"></div>` : image(p.couverture, { muet });
-  const faits = (p, lien) => { const m = C.missions[p.mission]; return `<p class="faits"><span>${signe(m.rangs)} ${m.nom}</span><span>${type(p.type).un}</span>${p.fictif ? '<span class="fictif">Projet fictif</span>' : ''}${lien ? `<span><a class="lien voir" href="#projet/${p.id}">Voir le projet</a></span>` : ''}</p>`; };
+  const petit = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+  const faits = (p, lien) => `<p class="faits"><span>${type(p.type).un}, ${petit(C.missions[p.mission].nom)}${p.fictif ? ' (projet fictif)' : ''}</span>${lien ? `<span><a class="lien voir" href="#projet/${p.id}">Voir le projet</a></span>` : ''}</p>`;
+  const lienExpertise = C.expertise.lien ? `<a class="lien" href="${C.expertise.lien}">Aller sur ${C.expertise.nom}</a>` : `<a class="lien" href="#expertise" data-provisoire>Aller sur ${C.expertise.nom}</a> <span class="fictif">[adresse à venir]</span>`;
   const legende = (p, i, h, lien) => `<div class="legende" data-i="${i}"><${h} class="nom"><span>${lien ? `<a href="#projet/${p.id}" tabindex="-1">${typo(p.nom)}</a>` : typo(p.nom)}</span></${h}>${faits(p, lien)}</div>`;
 
   /* ---------- Des mots qui occupent toute la largeur : on règle la largeur des lettres, pas leur hauteur ---------- */
@@ -76,7 +78,7 @@
   const mesures = () => { const W = R.clientWidth, H = sonde.offsetHeight || innerHeight; return { W, H, m: parseFloat(getComputedStyle($('.tete')).paddingLeft), t: $('.tete').offsetHeight, tel: W <= 760 || W / H < .82 }; };
 
   /* ---------- La maison du hero : le tracé arrive d'abord, les images ensuite ---------- */
-  const scripts = {}, script = (src) => scripts[src] || (scripts[src] = new Promise((ok) => { const s = document.createElement('script'); s.src = 'js/' + src + '.js'; s.onload = () => ok(true); s.onerror = () => ok(false); document.head.appendChild(s); }));
+  const scripts = {}, script = (src) => scripts[src] || (scripts[src] = new Promise((ok) => { const s = document.createElement('script'); s.src = 'js/' + src + '.js?v=2'; s.onload = () => ok(true); s.onerror = () => ok(false); document.head.appendChild(s); }));
   const lots = {}, donneesMaison = (nom) => lots[nom] || (lots[nom] = script(nom).then((ok) => ok ? G.MAISON_IMAGES : null));   // la maison entière, ou sa partie gauche seulement sur téléphone
   function batis(boite) {
     const m = new G.Maison(boite, G.MAISON_TRAITS); let nom = '', pret; m.prete = new Promise((ok) => { pret = ok; });
@@ -162,5 +164,5 @@
   // suit une liste de caméras : [[départ, arrivée, caméra], …]
   const trajet = (L, p) => { let c = Object.assign({}, L[0][2]); for (let i = 1; i < L.length; i++) { const t = part(p, L[i][0], L[i][1]); if (t > 0) c = entre(L[i - 1][2], L[i][2], doux(t)); } return c; };
 
-  G.MEROE = { C, R, $, $$, borne, mele, part, doux, cale, lisse, lu, garde, attend, typo, attr, souris, sobre, etat, bouge, ZOOM, POSE, CAP, LIGNE, type, projet, GENRE, SOIR, signe, image, couverture, faits, legende, tend, rangee, coupe, geant, poseGeant, glisseLignes, police, mesures, sonde, batis, cadreMaison, placeSoir, couvre, soirs, enRangs, mesureRangs, poseRangs, fond, glisse, deroule, saute, gele, amorti, enMarche: () => actif, atelier, camera, entre, trajet, PAGES: {} };
+  G.MEROE = { C, R, $, $$, borne, mele, part, doux, cale, lisse, lu, garde, attend, typo, attr, souris, sobre, etat, bouge, ZOOM, POSE, CAP, LIGNE, type, projet, GENRE, SOIR, signe, image, couverture, petit, faits, legende, lienExpertise, tend, rangee, coupe, geant, poseGeant, glisseLignes, police, mesures, sonde, batis, cadreMaison, placeSoir, couvre, soirs, enRangs, mesureRangs, poseRangs, fond, glisse, deroule, saute, gele, amorti, enMarche: () => actif, atelier, camera, entre, trajet, PAGES: {} };
 })(window);

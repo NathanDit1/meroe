@@ -2,25 +2,24 @@
    un dessin pour une idée, des murs quand il y a des plans. À l'envoi, la nuit tombe et les fenêtres s'allument. */
 (function () {
   'use strict';
-  const { C, $, $$, borne, mele, typo, attr, bouge, etat, souris, POSE, signe, poseGeant, mesures, atelier, camera, saute, glisse, attend, R, PAGES } = window.MEROE, A = C.agence;
+  const { C, $, $$, borne, mele, typo, attr, bouge, etat, souris, POSE, signe, mesures, atelier, camera, saute, glisse, attend, R, PAGES } = window.MEROE, A = C.agence;
   // les réponses possibles : ce qu'on lit, la maquette qui s'y rapporte, et le type de projet du site
   const QUOI = [['Une maison', 'maison', 'maisons'], ['Un agrandissement', 'agrandir', ''], ['Des logements', 'logements', 'logements'], ['Un lieu ouvert au public', 'lieu', 'public'], ['Autre chose', 'autre', '']];
   const OU = ['Une idée', 'Un terrain ou un bâtiment', 'Des plans', 'Un permis accordé', 'Un chantier à lancer'];
   const memo = { quoi: -1, ou: -1, etape: 0, champs: {} };          // gardé si la personne va voir une autre page puis revient
 
   function page() {
-    const vif = atelier.possible(), liste = (l, q) => `<div class="geant reponses" data-q="${q}">${l.map((x, k) => `<button type="button" class="ligne" data-k="${k}"><span>${typo(x)}</span></button>`).join('')}</div>`;
+    const vif = atelier.possible(), liste = (l, q) => `<div class="reponses" data-q="${q}">${l.map((x, k) => `<button type="button" class="rep" data-k="${k}"><span>${typo(x)}</span></button>`).join('')}</div>`;
     const champ = (n, t, o) => `<div class="champ ${o.c || ''}"><label for="f-${n}">${typo(t)}</label>${o.long ? `<textarea id="f-${n}" name="${n}" rows="1"></textarea>` : `<input id="f-${n}" name="${n}" ${o.a || ''}>`}${o.s ? `<small>${typo(o.s)}</small>` : ''}${o.e ? `<p class="erreur" id="e-${n}" hidden>${typo(o.e)}</p>` : ''}</div>`;
     return `<section class="confier"><form novalidate autocomplete="on">
 <div class="fil"><span class="fil-signe"></span><h1>Confier un projet</h1><p class="choisis"></p></div>
 <div class="etape" role="group" aria-labelledby="q-0" hidden><h2 id="q-0" tabindex="-1">${typo('Quel est votre projet ?')}</h2>${liste(QUOI.map((x) => x[0]), 'quoi')}</div>
 <div class="etape" role="group" aria-labelledby="q-1" hidden><h2 id="q-1" tabindex="-1">${typo('Où en êtes-vous ?')}</h2>${liste(OU, 'ou')}</div>
-<div class="etape etape-joindre" role="group" aria-labelledby="q-2" hidden><div class="geant recap"></div><h2 id="q-2" tabindex="-1">${typo('Comment vous joindre ?')}</h2><div class="champs">${champ('nom', 'Votre nom', { a: 'autocomplete="name" aria-required="true"', e: 'Il manque votre nom.' })}${champ('joindre', 'Votre téléphone ou votre e-mail', { a: 'aria-required="true"', s: 'Pour vous répondre, et rien d’autre.', e: 'Il manque un téléphone ou un e-mail pour vous répondre.' })}${champ('commune', 'La commune (facultatif)', { a: 'autocomplete="address-level2"' })}${champ('recit', 'Quelques mots sur le projet (facultatif)', { long: 1 })}</div><button class="bouton" type="submit">Envoyer ma demande</button></div>
-<div class="etape etape-merci" role="group" aria-labelledby="q-3" hidden><h2 class="geant" id="q-3" tabindex="-1"><span class="ligne"><span>Merci.</span></span></h2><div class="reponse"></div><p><button class="lien" type="button" id="encore">Recommencer</button></p></div>
+<div class="etape etape-joindre" role="group" aria-labelledby="q-2" hidden><div class="recap"></div><h2 id="q-2" tabindex="-1">${typo('Comment vous joindre ?')}</h2><div class="champs">${champ('nom', 'Votre nom', { a: 'autocomplete="name" aria-required="true"', e: 'Il manque votre nom.' })}${champ('joindre', 'Votre téléphone ou votre e-mail', { a: 'aria-required="true"', s: 'Pour vous répondre, et rien d’autre.', e: 'Il manque un téléphone ou un e-mail pour vous répondre.' })}${champ('commune', 'La commune (facultatif)', { a: 'autocomplete="address-level2"' })}${champ('recit', 'Quelques mots sur le projet (facultatif)', { long: 1 })}</div><button class="bouton" type="submit">Envoyer ma demande</button></div>
+<div class="etape etape-merci" role="group" aria-labelledby="q-3" hidden><h2 class="merci" id="q-3" tabindex="-1">Merci.</h2><div class="reponse"></div><p><button class="lien" type="button" id="encore">Recommencer</button></p></div>
 <p class="appeler">${typo('Pas besoin de plans ni de termes techniques. Vous préférez appeler ?')} <span>${A.telephone}</span></p></form>
 ${vif ? '<div class="scene3d"></div>' : '<img class="confier-image" alt="" hidden>'}</section>
-<section class="ensuite" data-ton="pied"><h2>Et ensuite</h2><ol>${['Nous vous répondons sous ' + A.reponse + '.', 'Nous parlons de votre projet et de votre budget.', 'Nous vous disons quelle mission vous convient : le permis, les travaux ou les deux.'].map((t) => `<li>${typo(t).split(' ').map((m) => `<span>${m}</span>`).join(' ')}</li>`).join('')}</ol></section>
-<section class="autres" data-ton="pied"><div><h2>Presse</h2><p>${A.presse}</p></div><div><h2>Candidatures</h2><p>${A.candidatures}</p></div></section>`;
+<section class="ensuite" data-ton="page"><h2>Et ensuite</h2><ol>${['Nous vous répondons sous ' + A.reponse + '.', 'Nous parlons de votre projet et de votre budget.', 'Nous vous disons quelle mission vous convient : le permis, les travaux ou les deux.'].map((t) => `<li>${typo(t)}</li>`).join('')}</ol><p class="autres">Presse : ${A.presse}<br>Candidatures : ${A.candidatures}</p></section>`;
   }
 
   /* ---------- Ce que montre la maquette ----------
@@ -34,7 +33,7 @@ ${vif ? '<div class="scene3d"></div>' : '<img class="confier-image" alt="" hidde
   }
 
   function vie(vue, r) {
-    const sec = $('.confier', vue), f = $('form', sec), boite = $('.scene3d', sec), photo = $('.confier-image', sec), etapes = $$('.etape', sec), choisis = $('.choisis', sec), filSigne = $('.fil-signe', sec), recap = $('.recap', sec), rep = $('.reponse', sec), appeler = $('.appeler', sec), mots = $$('.ensuite li span', vue), vif = !!boite;
+    const sec = $('.confier', vue), f = $('form', sec), boite = $('.scene3d', sec), photo = $('.confier-image', sec), etapes = $$('.etape', sec), choisis = $('.choisis', sec), filSigne = $('.fil-signe', sec), recap = $('.recap', sec), rep = $('.reponse', sec), vif = !!boite;
     if (r.type) { const k = QUOI.findIndex((x) => x[2] === r.type); if (k >= 0 && k !== memo.quoi) { memo.quoi = k; memo.ou = -1; } memo.etape = Math.max(1, memo.etape); }
     if (memo.etape > 2) memo.etape = 0;
     let S, n = memo.etape, essai = -1, nuit = 0, lampe = 0, envoye = false, vu = '', cam = null, occupe = false;
@@ -43,26 +42,20 @@ ${vif ? '<div class="scene3d"></div>' : '<img class="confier-image" alt="" hidde
 
     /* --- Le texte --- */
     const larg = () => (S.tel ? S.W - 2 * S.m : Math.round(S.W * .485 - S.m));
-    function pose() {
-      const e = etapes[n], L = larg(), haut = e.getBoundingClientRect().top - sec.getBoundingClientRect().top, g = $('.reponses', e);
-      if (g) poseGeant(g, L, S.tel ? S.H * .37 : S.H - haut - $('h2', e).offsetHeight - 22 - appeler.offsetHeight - 58, { pas: S.tel ? .93 : .85, max: 2.6 });
-      if (n === 2) poseGeant(recap, L, S.H * (S.tel ? .15 : .2), { pas: .84, max: 2.6 });
-      if (n === 3) poseGeant($('.geant', e), L, S.H * (S.tel ? .2 : .27), { pas: .82, max: 2.6 });
-    }
     const rappel = () => `<button type="button" class="lien" data-vers="0" aria-label="Modifier votre réponse : ${attr(QUOI[memo.quoi][0])}">${typo(QUOI[memo.quoi][0])}</button>`;
     function marque() {
       $$('.reponses', sec).forEach((g) => { const v = memo[g.dataset.q]; g.classList.toggle('choisi', v >= 0); $$('button', g).forEach((b, k) => b.setAttribute('aria-pressed', String(k === v))); });
       choisis.innerHTML = n === 1 && memo.quoi >= 0 ? rappel() : '';
-      recap.innerHTML = [memo.quoi >= 0 && [0, QUOI[memo.quoi][0]], memo.ou >= 0 && [1, OU[memo.ou]]].filter(Boolean).map(([k, t]) => `<button type="button" class="ligne" data-vers="${k}" data-dit="Modifier" aria-label="Modifier votre réponse : ${attr(t)}"><span>${typo(t)}</span></button>`).join('');
-      filSigne.innerHTML = signe([envoye ? 1 : 0, n > 1 ? 1 : 0, n > 0 ? 1 : 0]); sec.dataset.etape = n; appeler.hidden = n > 1;
+      recap.innerHTML = [memo.quoi >= 0 && [0, QUOI[memo.quoi][0]], memo.ou >= 0 && [1, OU[memo.ou]]].filter(Boolean).map(([k, t]) => `<button type="button" class="rep" data-vers="${k}" data-dit="Modifier" aria-label="Modifier votre réponse : ${attr(t)}"><span>${typo(t)}</span></button>`).join('');
+      filSigne.innerHTML = signe([envoye ? 1 : 0, n > 1 ? 1 : 0, n > 0 ? 1 : 0]); sec.dataset.etape = n; $('.appeler', sec).hidden = n > 1;
       if (photo) { const q = actif().q, src = envoye ? 'nuit' : { maison: 'maison', agrandir: 'maison', logements: 'logements', lieu: 'lieu' }[q]; photo.hidden = !src; if (src) photo.src = `img/maquettes/${src}.webp`; }
     }
     // d'une question à l'autre : les réponses partent par la gauche, les suivantes arrivent par la droite ; en revenant, l'inverse
-    const lignes = (e) => $$('h2, .ligne > span, .champs, .etape-joindre > .bouton, .reponse, .etape-merci > p', e).filter((x) => !(x.tagName === 'H2' && x.classList.contains('geant')));
+    const lignes = (e) => $$('h2, .rep > span, .champs, .etape-joindre > .bouton, .reponse, .etape-merci > p', e);
     // la réponse choisie rejoint la ligne du haut, où on pourra la modifier
     function envole(s) {
       const v = s.cloneNode(true), q = s.getBoundingClientRect(); choisis.innerHTML = rappel(); const c = $('button', choisis), z = c.getBoundingClientRect(), k = z.width / q.width; c.style.visibility = 'hidden'; s.style.visibility = 'hidden';
-      Object.assign(v.style, { position: 'fixed', left: q.left + 'px', top: q.top + 'px', transform: 'none', transformOrigin: '0 0', zIndex: 5, lineHeight: 1, fontWeight: 800, whiteSpace: 'nowrap', width: 'max-content', pointerEvents: 'none' }); document.body.appendChild(v);
+      Object.assign(v.style, { position: 'fixed', left: q.left + 'px', top: q.top + 'px', transform: 'none', transformOrigin: '0 0', zIndex: 5, lineHeight: 1.12, fontWeight: 640, whiteSpace: 'nowrap', width: 'max-content', pointerEvents: 'none' }); document.body.appendChild(v);
       const fini = () => { v.remove(); c.style.visibility = ''; }; v.animate([{ transform: 'none' }, { transform: `translate(${z.left - q.left}px, ${z.top + (z.height - q.height * k) / 2 - q.top}px) scale(${k})` }], { duration: 450, easing: POSE, fill: 'forwards' }).finished.then(fini, fini);
     }
     // sur téléphone, le clavier déplace la page en se fermant : on attend qu'il ait fini avant de remonter
@@ -74,7 +67,7 @@ ${vif ? '<div class="scene3d"></div>' : '<img class="confier-image" alt="" hidde
       occupe = true; memo.etape = vers > 2 ? 0 : vers;
       if (choisie && anime && vers === 1) envole(choisie);
       if (anime) { await Promise.all(lignes(a).map((x, k) => x.animate([{ transform: 'none' }, { transform: `translateX(${-sens * (sens > 0 ? S.m + larg() + 60 : S.W)}px)` }], { duration: 380, delay: k * 22, easing: POSE, fill: 'forwards' }).finished)).catch(() => 0); lignes(a).forEach((x) => x.getAnimations().forEach((y) => y.cancel())); if (choisie) choisie.style.visibility = ''; }
-      await clavier(); a.hidden = true; b.hidden = false; n = vers; essai = -1; marque(); pose(); haut(160); dispatchEvent(new Event('meroe-mesure'));
+      await clavier(); a.hidden = true; b.hidden = false; n = vers; essai = -1; marque(); haut(160); dispatchEvent(new Event('meroe-mesure'));
       const t = $('h2', b); t.focus({ preventScroll: true });
       if (anime) await Promise.all(lignes(b).map((x, k) => x.animate([{ transform: `translateX(${sens * (sens > 0 ? S.W : S.m + larg() + 60)}px)` }, { transform: 'none' }], { duration: 720, delay: k * 42, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' }).finished)).catch(() => 0);
       if (geste < debut + 30) haut(200); occupe = false; const h = souris.matches && $('.reponses button:hover', b); if (h) essai = +h.dataset.k;
@@ -110,10 +103,9 @@ ${vif ? '<div class="scene3d"></div>' : '<img class="confier-image" alt="" hidde
         logements: { x: 15.4, y: 5, z: 8.4, az: -26, el: 11, d: 125, ppm: Math.min(L / 38, H * .74 / 22), px, py: .57 }, lieu: { x: 13.8, y: 3, z: 4.8, az: 20, el: 12, d: 125, ppm: Math.min(L / 42, H * .7 / 17), px, py: .60 }, autre: { x: 9, y: 3, z: 4.2, az: -22, el: 13, d: 66, ppm: Math.min(L / 20.4, H * .7 / 11), px, py: .60 } };
     }
     let D = null; const avance = (v, c, dt, plus, moins) => (c > v ? Math.min(c, v + dt / plus) : c < v ? Math.max(c, v - dt / moins) : v);
-    function mesure() { S = mesures(); vu = ''; pose(); if (vif) { D = vues(); cam = null; } mots.forEach((x) => { x._y = null; }); }
-    function lisMots() { const H = S.H; mots.forEach((x) => { const y = x.getBoundingClientRect().top; if (y > H * 1.2 || y < -200) return; x.classList.toggle('lu', y < H * .74); }); }
+    function mesure() { S = mesures(); vu = ''; if (vif) { D = vues(); cam = null; } }
     function tic(t, dt) {
-      if (bouge()) lisMots(); if (!vif || !D) return; const g = actif(), nom = g.q === 'agrandir' || g.q === 'autre' ? 'maison' : g.q; let change = false;
+      if (!vif || !D) return; const g = actif(), nom = g.q === 'agrandir' || g.q === 'autre' ? 'maison' : g.q; let change = false;
       nuit = avance(nuit, envoye ? 1 : 0, dt, 1300, 700); lampe = avance(lampe, envoye && nuit > .55 ? 1 : 0, dt, 900, 300); const sombre = nuit * nuit * (3 - 2 * nuit);
       if (sec._n !== sombre) { sec._n = sombre; const v = Math.round(255 * (1 - sombre)); sec.style.backgroundColor = `rgb(${v},${v},${v})`; sec.classList.toggle('nuit', sombre > .5); change = true; }
       for (const k in pieces) { const q = pieces[k], [P, T] = k === nom ? cible(g.q, g.o) : [RIEN, RIEN], pret = atelier.prete(k); for (let i = 0; i < 8; i++) { const a = avance(q.P[i], pret ? P[i] : 0, dt, i === 3 ? 1100 : 950, k === nom ? 420 : 300), b = avance(q.T[i], pret ? T[i] : 0, dt, 420, 260); if (a !== q.P[i] || b !== q.T[i]) change = true; q.P[i] = a; q.T[i] = b; } const e = avance(q.e, k === 'maison' && !P[1] && !P[2] ? 1 : 0, dt, 500, 500); if (e !== q.e) change = true; q.e = e; }

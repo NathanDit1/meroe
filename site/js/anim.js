@@ -10,13 +10,12 @@
   const $ = (s, c) => (c || document).querySelector(s);
   const $$ = (s, c) => Array.from((c || document).querySelectorAll(s));
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const lisse = (t) => t * t * (3 - 2 * t);
   const propre = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const MODES = ['planche', 'liste', 'mosaique'];
 
   /* ---------- Les réglages, et les trois propositions qui les assemblent ---------- */
   const REGLAGES = [
-    { k: 'entree', t: 'Entrée', v: ['Aucune', 'Logo et chantiers', 'Compteur'] },
+    { k: 'entree', t: 'Entrée', v: ['Aucune', 'Logo et chantiers'] },
     { k: 'titres', t: 'Titres, menu', v: ['Actuels', 'Géants'] },
     { k: 'textes', t: 'Textes', v: ['Lignes', 'Masque', 'Mots'] },
     { k: 'mur', t: 'Accueil', v: ['Mur', 'Légende fixe', 'Panneaux'], ou: 'accueil', mot: 'À voir sur l’accueil, à la section Projets.' },
@@ -48,15 +47,13 @@
   const bouge = () => api ? api.motionOn() : !(calme.matches || window.innerHeight > 2200);
 
   /* ---------- Entrées ---------- */
-  let eEl = null, eEnCours = false, eFils = [], eRaf = 0;
+  let eEl = null, eEnCours = false, eFils = [];
   const plus = (ms, f) => { eFils.push(setTimeout(f, ms)); };
   // l'accueil joue l'entrée dans son propre premier écran ; les autres pages la voient par-dessus, en plus court
   const surAccueil = () => (api ? api.route() === 'accueil' : /^#?(accueil)?$/.test(location.hash)) && window.scrollY < 4;
   function eFin() {
     eFils.forEach(clearTimeout);
     eFils = [];
-    if (eRaf) cancelAnimationFrame(eRaf);
-    eRaf = 0;
     if (eEl && eEl.parentNode) eEl.parentNode.removeChild(eEl);
     eEl = null;
     eEnCours = false;
@@ -80,27 +77,11 @@
     if (!eEnCours || (ev.target && ev.target.closest && ev.target.closest('.reglage'))) return;
     if (eEl) eFin(); else if (api) api.saute();
   }
-  // fait avancer f de 0 à 1 ; un minuteur garantit l'arrivée même si l'onglet est en arrière-plan
-  function anime(duree, f) {
-    const t0 = performance.now();
-    let fini = false;
-    const pas = (t) => {
-      if (fini || !eEl) return;
-      const p = clamp((t - t0) / duree, 0, 1);
-      f(p);
-      if (p < 1) eRaf = requestAnimationFrame(pas); else { fini = true; eRaf = 0; }
-    };
-    eRaf = requestAnimationFrame(pas);
-    plus(duree + 120, () => { if (!fini) { fini = true; f(1); } });
-  }
-  // l'allure d'un chargement : un départ vif, un palier, puis la fin
-  const charge = (p) => p < .5 ? .62 * lisse(p / .5) : p < .68 ? .62 + .07 * (p - .5) / .18 : .69 + .31 * lisse((p - .68) / .32);
-
   function joue() {
     if (!eEnCours) return;
     if (!eEl) { if (!api.entree(eFin)) eFin(); return; }       // l'accueil : logo.js prend la main
     let parti = false;
-    const go = () => { if (parti || !eEl) return; parti = true; (R.entree === 1 ? entreeLogo : entreeCompte)(); };
+    const go = () => { if (parti || !eEl) return; parti = true; entreeLogo(); };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(go, 40));
     plus(1200, go);
   }
@@ -110,20 +91,6 @@
     eEl.insertAdjacentHTML('beforeend', '<div class="e-logo">' + window.MEROE_LOGO.signe() + '<p><span>' + window.MEROE_LOGO.nom + '</span></p></div>');
     plus(1500, () => { delete root.dataset.joue; if (eEl) eEl.classList.add('sort'); });
     plus(2500, eFin);
-  }
-
-  /* Le compte et la ligne */
-  function entreeCompte() {
-    eEl.insertAdjacentHTML('beforeend', '<i class="e-ligne"></i><span class="e-compte"></span><span class="e-mention mono">MEROE · Agence d’architecture</span>');
-    const compte = $('.e-compte', eEl), ligne = $('.e-ligne', eEl);
-    let vu = -1;
-    anime(1700, (p) => {
-      const e = charge(p), n = Math.round(e * 100);
-      ligne.style.transform = 'scaleX(' + e.toFixed(4) + ')';
-      if (n !== vu) { vu = n; compte.innerHTML = String(n).split('').map((c) => '<span class="e-ch">' + c + '</span>').join(''); }
-    });
-    plus(2050, () => { delete root.dataset.joue; if (eEl) eEl.classList.add('sort'); });   // le rideau monte, la page s'anime dessous
-    plus(3100, eFin);
   }
 
   /* ---------- Défilement amorti : la molette donne une cible, la page la rejoint ---------- */
@@ -189,7 +156,7 @@
   }
 
   /* ---------- Effets liés au défilement : mots, panneaux, projet suivant ---------- */
-  let sale = true, paras = [], pans = [], finEl = null, finLien = null, finPc = null, parti = false, rafD = 0;
+  let sale = true, paras = [], pans = [], finEl = null, finLien = null, parti = false, rafD = 0;
   function releve() {
     sale = false;
     const c = vueEl || document;
@@ -197,7 +164,6 @@
     pans = R.mur === 2 ? $$('.pan', c) : [];
     finEl = R.suite === 1 ? $('.p-fin', c) : null;
     finLien = finEl ? $('.p-suite', finEl) : null;
-    finPc = finEl ? $('.p-suite-pc b', finEl) : null;
   }
   function calcule() {
     rafD = 0;
@@ -216,7 +182,6 @@
     if (finEl && finLien) {
       const r = finEl.getBoundingClientRect(), q = on ? clamp(-r.top / Math.max(1, r.height - vh), 0, 1) : 0;
       finLien.style.setProperty('--p', q.toFixed(4));
-      if (finPc) finPc.textContent = Math.round(q * 100) + '\u00a0%';
       if (on && q >= .995 && !parti && api) { parti = true; api.va(finLien.getAttribute('href').slice(1), finLien); }   // arrivé au bout : le projet suivant s'ouvre
     }
   }

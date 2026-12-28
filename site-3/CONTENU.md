@@ -19,10 +19,11 @@ Les grands mots des pages comptent sur une police dont la largeur des lettres va
 
 | Bloc de `contenu.js` | Ce qu'il contient |
 | --- | --- |
-| `agence` | phrase d'accueil, téléphone, e-mail, adresse, secteur, équipe, mentions légales |
-| `poles` | les trois pôles : architecture, ingénierie, maîtrise d'œuvre |
-| `types` | les trois types de projets, avec les mots simples de l'accueil (`besoin`, `aide`) et la maquette qui va avec (`maquette`) |
+| `agence` | phrase d'accueil, téléphone, e-mail, adresse, délai de réponse, équipe, mentions légales |
+| `poles` | les trois pôles : `court` est la phrase de l'accueil, `texte` et `detail` vont sur la page Agence |
+| `types` | les trois types de projets : ils servent à trier la page Projets |
 | `missions` | permis de construire, travaux, mission complète |
+| `meroe` | le texte et la photo des pyramides, page Agence |
 | `expertise` | le lien vers Meroé Expertise : remplir `lien` quand l'adresse existe |
 
 ## Un projet
@@ -38,7 +39,7 @@ Copier un bloc de la liste `projets`, puis remplir :
 | `fictif` | `true` affiche « Projet fictif ». Effacer la ligne pour un vrai projet |
 | `accroche` | une phrase, écrite en très grand. Une barre entre deux espaces, « / », dit où aller à la ligne sur ordinateur |
 | `texte` | deux paragraphes courts |
-| `couverture` | `large` pour l'ordinateur, `haute` pour le téléphone, `petite` (facultative) pour les vignettes. `bande` : la hauteur de l'image montrée quand la bande est fermée, page Projets, de 0 (haut) à 100 (bas) |
+| `couverture` | `large` pour l'ordinateur, `haute` pour le téléphone. `bande` : la hauteur de l'image montrée quand la bande est fermée, page Projets, de 0 (haut) à 100 (bas) |
 | `medias` | les images de la fiche, dans l'ordre d'affichage |
 
 L'ordre de la liste est l'ordre du site. Le premier projet est celui de l'accueil : `scene: true` le relie à la maison qui se construit. Il ne peut y en avoir qu'un.
@@ -60,10 +61,14 @@ Chaque média a un `genre` : `'photo'`, `'rendu'` (3D), `'maquette'` ou `'video'
 
 ## Les maquettes blanches
 
-La maison, l'immeuble et le lieu ouvert au public sont des volumes en 3D dessinés pour cette proposition (`js/volumes.js`). Ils ne représentent aucun projet réel. Ils servent à l'accueil, à la page Agence et à « Confier un projet ».
+La maison, l'immeuble et le lieu ouvert au public sont des volumes en 3D dessinés pour cette proposition (`js/volumes.js`). Ils ne représentent aucun projet réel.
+
+- Sur l'accueil et la page Agence, la même maison passe par les trois métiers : son plan se trace et ses murs montent, le vent pousse son ossature et l'acier la tient, puis une grue pose ses pierres. Les gestes sont dans `js/chantier.js`, leur ordre dans `js/metiers.js` et `js/page-agence.js`.
+- Sur « Confier un projet », la maquette suit les réponses.
 
 Le dossier `img/maquettes/` contient leurs images fixes, montrées aux visiteurs qui ont coupé les animations ou dont l'appareil n'affiche pas la 3D. On y trouve aussi :
 
+- `metier-1`, `metier-2`, `metier-3` : les trois métiers. `nuit-maison` : la maison éclairée, en bas de l'accueil.
 - `equipe-1`, `equipe-2`, `equipe-3` : trois figures qui tiennent la place des portraits. Elles disparaissent dès que `photo` est remplie dans `agence.equipe`. Portraits en 4 × 5, 900 pixels de large environ.
 - `attente` : le dessin affiché dans un emplacement réservé, quand `src` est vide.
 

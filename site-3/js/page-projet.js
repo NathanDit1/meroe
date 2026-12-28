@@ -1,9 +1,10 @@
-/* page-projet.js : la fiche d'un projet. Une phrase en très grand, les images bord à bord, la mission sur un mur noir,
-   puis le projet suivant, déjà là derrière la page. */
+/* page-projet.js : la fiche d'un projet. Une phrase et les faits, les images bord à bord, la mission racontée par le signe
+   (ses rangs pleins sont les métiers qui ont travaillé), puis le projet suivant, déjà là derrière la page. */
 (function () {
   'use strict';
-  const { C, $, $$, borne, mele, part, doux, typo, attr, bouge, souris, etat, POSE, GENRE, type, projet, signe, image, couverture, faits, legende, tend, coupe, geant, poseGeant, mesures, cadreMaison, soirs, enRangs, mesureRangs, poseRangs, PAGES } = window.MEROE;
+  const { C, $, $$, borne, mele, part, doux, typo, attr, bouge, souris, etat, POSE, GENRE, type, projet, signe, image, couverture, petit, faits, legende, coupe, mesures, soirs, enRangs, mesureRangs, poseRangs, PAGES } = window.MEROE;
   const suivant = (p) => C.projets[(C.projets.indexOf(p) + 1) % C.projets.length];
+  const sorte = (x) => (x.genre === 'photo' ? '' : `<b>${GENRE[x.genre]}</b> `);      // une photo se voit ; un rendu, une maquette ou une vidéo se disent
   const DIRE = { maisons: 'Un projet de maison ?', logements: 'Un projet de logements ?', public: 'Un lieu à ouvrir au public ?' };
 
   function page(r) {
@@ -12,21 +13,21 @@
     const img = (x, alt) => `<img src="${x.src}" alt="${alt ? attr(x.alt) : ''}" loading="lazy" decoding="async">`, rangs = (x) => (calme ? img(x, 1) : enRangs(img(x)));
     const media = (x, k) => {
       if (k === grande) return ''; const vis = !x.src ? `<div class="reserve"><img src="img/maquettes/attente.webp" alt="" loading="lazy"></div>` : x.genre === 'video' ? `<video src="${x.src}" poster="${x.affiche || ''}" muted loop playsinline preload="none" aria-label="${attr(x.alt)}"></video><button class="pause" type="button">Lire</button>${calme ? '' : '<i class="cache"></i><i class="cache"></i><i class="cache"></i>'}` : `<button class="ouvre" type="button" data-k="${k}" data-dit="Agrandir" aria-label="Agrandir : ${attr(x.leg)}. ${attr(x.alt)}">${rangs(x)}</button>`;
-      return `<figure class="media" data-r="${x.r}"><div class="vue">${vis}</div><figcaption><b>${GENRE[x.genre]}</b><span>${typo(x.leg)}</span></figcaption></figure>`;
+      return `<figure class="media" data-r="${x.r}"><div class="vue">${vis}</div><figcaption>${sorte(x)}${typo(x.leg)}</figcaption></figure>`;
     };
     return `<article class="fiche"><div class="fiche-page"><header class="couverture" data-ton="blanc">${couverture(p)}<div class="voile"></div>${legende(p, i, 'h1', false)}</header>
-<section class="dit" data-ton="page"><p class="accroche geant" aria-label="${attr(p.accroche.replace(/ \/ /g, ' '))}"></p></section>
-${G ? `<section class="grande"><div class="cadre" data-dit="Agrandir" data-k="${grande}"><div class="plan">${rangs(G)}</div><div class="voile"></div><div class="grande-leg"><p><b>${GENRE[G.genre]}</b> <span>${typo(G.leg)}</span></p>${nb > 1 ? `<button class="lien ouvre" type="button" data-k="${grande}">Voir les ${nb} images</button>` : ''}</div></div></section>` : ''}
-<section class="corps" data-ton="page"><div class="recit">${p.texte.map((t) => `<p>${typo(t)}</p>`).join('')}</div><dl class="faits-fiche"><div><dt>Type</dt><dd><a class="lien" href="#projets/${p.type}">${type(p.type).un}</a></dd></div><div><dt>Lieu</dt><dd>${typo(p.lieu)}</dd></div><div><dt>Surface</dt><dd>${typo(p.surface)}</dd></div><div><dt>Avancement</dt><dd>${typo(p.annee)}</dd></div><div><dt>${par.length ? 'Photos' : 'Images'}</dt><dd>${par.length ? par.join(', ') : typo('Images 3D faites pour cette maquette')}</dd></div></dl></section>
-<section class="mission-mur" data-ton="pied"><ul class="metiers-mur">${C.poles.map((q, k) => `<li class="${m.rangs[k] ? 'oui' : 'non'}"><span class="mot-mur">${q.nom}${m.rangs[k] ? `<i aria-hidden="true">${q.nom}</i>` : '<span class="invisible"> : hors mission</span>'}</span></li>`).join('')}</ul>
-<div class="mission-texte"><h2>${signe(m.rangs)} <span>${/^Mission/.test(m.nom) ? m.nom : typo('Mission : ' + m.nom.charAt(0).toLowerCase() + m.nom.slice(1))}</span></h2><p>${typo(fait)}</p><p class="et-vous">${typo(DIRE[p.type] || 'Un projet ?')} <a class="lien" href="#confier/${p.type}">Parlons-en</a></p></div></section>
-<section class="medias" data-ton="page" aria-label="Images du projet">${p.medias.map(media).join('')}</section></div>
+<section class="corps" data-ton="page"><p class="accroche" aria-label="${attr(p.accroche.replace(/ \/ /g, ' '))}">${coupe(p.accroche).map((l) => `<span class="rang-dit"><span>${typo(l)}</span></span> `).join('')}</p><div class="recit">${p.texte.map((t) => `<p>${typo(t)}</p>`).join('')}</div><dl class="faits-fiche"><div><dt>Mission</dt><dd>${m.nom.replace(/^Mission c/, 'C')}</dd></div><div><dt>Type</dt><dd><a class="lien" href="#projets/${p.type}">${type(p.type).un}</a></dd></div><div><dt>Lieu</dt><dd>${typo(p.lieu)}</dd></div><div><dt>Surface</dt><dd>${typo(p.surface)}</dd></div><div><dt>Avancement</dt><dd>${typo(p.annee)}</dd></div></dl></section>
+${G ? `<section class="grande"><div class="cadre" data-dit="Agrandir" data-k="${grande}"><div class="plan">${rangs(G)}</div><div class="voile"></div><div class="grande-leg"><p>${sorte(G)}${typo(G.leg)}</p>${nb > 1 ? `<button class="lien ouvre" type="button" data-k="${grande}">Voir les ${nb} images</button>` : ''}</div></div></section>` : ''}
+<section class="medias" data-ton="page" aria-label="Images du projet">${p.medias.map(media).join('')}<p class="credits">${typo(par.length ? 'Photos : ' + par.join(', ') + ' (Unsplash)' : 'Images 3D faites pour cette maquette')}</p></section>
+<section class="mission" data-ton="page"><div class="batir"><div class="rangs" aria-hidden="true">${signe([0, 0, 0])}${signe([1, 1, 1])}</div><ul>${C.poles.map((q, k) => `<li class="${m.rangs[k] ? 'oui' : 'non'}">${q.nom}${m.rangs[k] ? '' : '<span class="invisible"> : hors mission</span>'}</li>`).join('')}</ul></div>
+<div class="mission-texte"><h2>${/^Mission/.test(m.nom) ? m.nom : typo('Mission : ' + petit(m.nom))}</h2><p>${typo(fait)}</p><p>${typo(DIRE[p.type] || 'Un projet ?')} <a class="lien" href="#confier/${p.type}">Parlons-en</a></p></div></section></div>
 <section class="${calme ? 'couverture' : 'suite'}" data-dit="Voir le projet"${calme ? ' data-ton="blanc"' : ''}>${couverture(s, true)}<div class="voile"></div><div class="legende"><p class="suite-dit">Projet suivant</p><h2 class="nom"><span><a href="#projet/${s.id}">${typo(s.nom)}</a></span></h2>${faits(s)}</div></section></article>`;
   }
 
   function vie(vue, r, aller) {
-    const p = projet(r.id), s = suivant(p), calme = !bouge(), feuille = $('.fiche-page', vue), acc = $('.accroche', vue), grande = $('.grande', vue), plan = grande && $('.plan', grande), gLeg = grande && $('.grande-leg', grande), mots = $$('.mot-mur', vue), mur = $('.medias', vue), figs = $$('.media', vue), suite = $('.suite', vue), dit = $('.suite-dit', vue), leg = suite && $('.legende', suite);
-    let V = 1, H = 1, fin = 1, lignes = [], gh = 0, parti = false, touche = 0, rangs = []; const defile = () => { touche = performance.now(); }; addEventListener('scroll', defile, { passive: true });
+    const p = projet(r.id), s = suivant(p), calme = !bouge(), feuille = $('.fiche-page', vue), acc = $('.accroche', vue), grande = $('.grande', vue), plan = grande && $('.plan', grande), gLeg = grande && $('.grande-leg', grande), batir = $('.batir', vue), pleins = $$('.batir .plein', vue), M = C.missions[p.mission], mur = $('.medias', vue), figs = $$('.media', vue), suite = $('.suite', vue), dit = $('.suite-dit', vue), leg = suite && $('.legende', suite);
+    let V = 1, H = 1, fin = 1, lignes = [], gh = 0, yb = 0, hb = 1, parti = false, touche = 0, rangs = []; const defile = () => { touche = performance.now(); }; addEventListener('scroll', defile, { passive: true });
+    pleins.forEach((el, k) => el.style.setProperty('--v', calme ? M.rangs[k] : 0));
     // vidéos : elles jouent quand on les voit
     function joue(v, oui) { const b = v.parentNode.querySelector('.pause'); if (oui) { const q = v.play(); if (q) q.then(() => { b.textContent = 'Pause'; }).catch(() => { b.textContent = 'Lire'; }); } else { v.pause(); b.textContent = 'Lire'; } }
     const oeil = 'IntersectionObserver' in window ? new IntersectionObserver((l) => l.forEach((e) => { const f = e.target, v = $('video', f); if (e.isIntersecting) f.classList.add('vu'); if (v && !v._arret) { if (e.isIntersecting && bouge()) joue(v, true); else if (!e.isIntersecting) joue(v, false); } }), { threshold: .22 }) : null;
@@ -42,20 +43,19 @@ ${G ? `<section class="grande"><div class="cadre" data-dit="Agrandir" data-k="${
       const L = []; for (let j = n; j > 0; j = de[j]) L.unshift([de[j], j, ht[j]]); L.forEach((q) => pose(...q));
     }
     function mesure() {
-      const M = mesures(), L = M.W - 2 * M.m; H = M.H; soirs(vue); const t = p.accroche, n = M.tel ? Math.max(3, Math.round(t.length / 15)) : t.includes(' / ') ? 0 : Math.max(2, Math.round(t.length / 28));
-      acc.innerHTML = geant(t, n); poseGeant(acc, L, H * (M.tel ? .56 : .74), { pas: .86, max: 1.7 }); lignes = $$('.ligne', acc);
+      const Q = mesures(); H = Q.H; soirs(vue); lignes = $$('.rang-dit', acc);
       if (plan) { V = $('.cadre', grande).offsetHeight; if (!calme) mesureRangs(plan, V); }
-      const K = cadreMaison(), F = Math.min(K.F, M.tel ? 1e4 : H * .235); mots.forEach((el) => { el.style.cssText = ''; tend(el, F, L); const i = $('i', el); if (i) i.style.letterSpacing = 'inherit'; });
-      murs(M.W); const haut = (e) => e.getBoundingClientRect().top + window.scrollY; lignes = lignes.map((el) => ({ el, s: el.firstElementChild, y: haut(el), h: el.offsetHeight })); gh = grande ? haut(grande) : 0;
-      rangs = $$('.media .vue', vue).filter((v) => $('.bande', v)).map((v) => ({ v, y: haut(v), h: v.offsetHeight })); mots.forEach((el) => { el._y = haut(el.parentNode); el._h = el.parentNode.offsetHeight; }); V = suite ? suite.offsetHeight : V; fin = haut(feuille) + feuille.offsetHeight;
+      murs(Q.W); const haut = (e) => e.getBoundingClientRect().top + window.scrollY; lignes = lignes.map((el) => ({ el, s: el.firstElementChild, y: haut(el), h: el.offsetHeight })); gh = grande ? haut(grande) : 0;
+      rangs = $$('.media .vue', vue).filter((v) => $('.bande', v)).map((v) => ({ v, y: haut(v), h: v.offsetHeight })); yb = haut(batir); hb = batir.offsetHeight; V = suite ? suite.offsetHeight : V; fin = haut(feuille) + feuille.offsetHeight;
     }
     const pousse = (el, x) => { if (el._x === x) return; el._x = x; el.style.transform = `translate3d(${x}%,0,0)`; el.style.visibility = Math.abs(x) >= 104 ? 'hidden' : 'visible'; };
     function tic(t) {
       if (calme || parti) return; const y = window.scrollY, bas = y + H;
       // la phrase : une ligne vient de gauche, la suivante de droite
-      lignes.forEach((l, k) => { if (l.y > bas + 40 || l.y + l.h < y - 40) return; pousse(l.s, (k % 2 ? 1 : -1) * (1 - doux(part((bas - l.y) / H, .02, .5))) * 104); });
+      lignes.forEach((l, k) => { if (l.y > bas + 40 || l.y + l.h < y - 40) return; pousse(l.s, (k % 2 ? 1 : -1) * (1 - doux(part((bas - l.y) / H, .02, .42))) * 104); });
       if (grande && bas > gh && y < gh + grande.offsetHeight) { const q = part((bas - gh) / H, .1, .98); poseRangs(plan, .001 + .999 * q, 44); gLeg.classList.toggle('la', q > .86); gLeg.classList.toggle('part', y > gh + grande.offsetHeight - H * .3); }
-      mots.forEach((el, k) => { if (el._y > bas || el._y + el._h < y) return; const v = (bas - el._y) / H; pousse(el, (k % 2 ? 1 : -1) * (1 - doux(part(v, 0, .42))) * 104); const i = $('i', el); if (i) { const c = 100 * (1 - doux(part(v, .3, .72))); if (i._c !== c) { i._c = c; i.style.clipPath = `inset(-12% ${c}% -30% -2%)`; } } });
+      // le signe se bâtit par le bas ; ne se remplissent que les rangs des métiers de la mission
+      if (bas > yb && y < yb + hb) { const v = (bas - yb) / H; pleins.forEach((el, k) => { const x = (M.rangs[k] ? doux(part(v, .16 + (2 - k) * .11, .5 + (2 - k) * .11)) : 0).toFixed(3); if (el._v !== x) { el._v = x; el.style.setProperty('--v', x); } }); }
       rangs.forEach((q) => { if (q.y > bas || q.y + q.h < y) return; poseRangs(q.v, .001 + .999 * part((bas - q.y) / H, .04, .62), 22); });
       if (!suite) return; const q = (y - (fin - H)) / V; suite.style.visibility = q > -.2 ? 'visible' : 'hidden'; if (q < 0) return;
       const im = suite.firstElementChild, dy = (1 - borne(q)) * 9; if (suite._d !== dy) { suite._d = dy; im.style.translate = `0 ${dy}%`; } leg.classList.toggle('la', q > .2); dit.classList.toggle('la', q > .2 && q < .93);

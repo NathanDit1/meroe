@@ -9,7 +9,7 @@
   const caches = {};
   function maille(nom) {
     if (caches[nom]) return caches[nom];
-    const M = G.VOLUMES[nom](), C = G.VOLUMES.cartes(M), R = O.hasard(nom.length * 97 + 5); G.VOLUMES.range(C, T);
+    const M = G.VOLUMES[nom](); if (M.simple) return (caches[nom] = facile(M)); const C = G.VOLUMES.cartes(M), R = O.hasard(nom.length * 97 + 5); G.VOLUMES.range(C, T);
     // moment où chaque pièce se pose, de 0 à 1 : du bas vers le haut, les petites après les grandes
     { const P = M.V.filter((s) => !s.rond).map((s) => { const z = Math.min(...s.p.map((p) => p[2])); return { s, k: s.c === 3 ? (z < .05 ? -1 : 2 + R()) : z + (s.fin ? 1.4 + R() * 2.2 : 0) + s.p[0][0] * .012, w: s.fin ? 1 : 5 }; }).sort((a, b) => a.k - b.k); const S = P.reduce((a, q) => a + q.w, 0); let t = 0; P.forEach((q) => { q.s.t0 = q.k < 0 ? 0 : t / S; t += q.k < 0 ? 0 : q.w; }); }
     const pose = (s) => s.t0;
@@ -37,12 +37,24 @@
     return (caches[nom] = { nom, v: new Float32Array(v), ix: new Uint32Array(ix.concat(sol)), n: ix.length, ns: sol.length, traits: new Float32Array(traits), centre: M.centre, rayon: M.rayon, sol: M.sol });
   }
 
+  // un modèle simple (ossature, blocs, grue) : chaque face telle quelle. À la place de la lumière, un repère : le long de la barre
+  // pour les efforts qui descendent (7), d'un bord à l'autre du bloc pour ses joints (6), rien pour ce qui est en acier (8)
+  function facile(M) {
+    const v = [], ix = []; let n = 0; const { FACES, aire, tourne } = G.VOLUMES;
+    M.V.forEach((s) => {
+      const q = [s.c, s.t0, 0, s.encre ? 8 : s.flux ? 7 : 6]; s.plans.forEach((P, f) => {
+        const N = P.slice(0, 3), F = FACES[f], pts = F.map((k) => s.p[k]); if (aire(pts) < 1e-6) return; const T = tourne(pts, N), id = T.map((a) => { const i = pts.indexOf(a); v.push(a[0], a[1], a[2], N[0], N[1], N[2], s.flux ? s.flux[F[i] < 4 ? 0 : 1] : i === 1 || i === 2 ? 1 : 0, s.flux ? (f < 2 ? .5 : [0, 1, 1, 0][i]) : i > 1 ? 1 : 0, q[0], q[1], q[2], q[3]); return n++; }); ix.push(id[0], id[1], id[2], id[0], id[2], id[3]);
+      });
+    });
+    return { nom: M.nom, simple: 1, v: new Float32Array(v), ix: new Uint32Array(ix), n: ix.length, ns: 0, traits: new Float32Array((M.lignes || []).flatMap(([a, b, e]) => [...a, ...b, 3, 0, 0, e])), centre: M.centre, rayon: M.rayon, sol: M.sol };
+  }
+
   // le calcul se fait à côté de la page, sur un fil à part, pour ne retenir aucune image ; à défaut, ici même
-  let ouvrier; const demandes = {}, rend = (m) => { caches[m.nom] = m; const q = demandes[m.nom]; delete demandes[m.nom]; if (ouvrier && Object.keys(caches).length > 2) { ouvrier.terminate(); ouvrier = null; } if (q) q(m); }, seul = () => { ouvrier = null; Object.keys(demandes).forEach((k) => rend(maille(k))); };
+  let ouvrier; const demandes = {}, rend = (m) => { caches[m.nom] = m; const q = demandes[m.nom]; delete demandes[m.nom]; if (ouvrier && Object.keys(caches).length > 8) { ouvrier.terminate(); ouvrier = null; } if (q) q(m); }, seul = () => { ouvrier = null; Object.keys(demandes).forEach((k) => rend(maille(k))); };
   function calcule(nom) {
     if (caches[nom]) return Promise.resolve(caches[nom]);
     if (ouvrier === undefined) try {
-      const code = `(${G.VOLUMES.source})(self);const G=self,O=G.VOLUMES.outils,{add,sub,mul,dot,cross,unit,len}=O,T=${T},borne=${borne},caches={};${maille};onmessage=(e)=>{const m=maille(e.data);postMessage(m,[m.v.buffer,m.ix.buffer,m.traits.buffer]);};`;
+      const code = `(${G.VOLUMES.source})(self);const G=self,O=G.VOLUMES.outils,{add,sub,mul,dot,cross,unit,len}=O,T=${T},borne=${borne},caches={};${facile};${maille};onmessage=(e)=>{const m=maille(e.data);postMessage(m,[m.v.buffer,m.ix.buffer,m.traits.buffer]);};`;
       ouvrier = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))); ouvrier.onmessage = (e) => rend(e.data); ouvrier.onerror = (e) => { if (e.preventDefault) e.preventDefault(); seul(); };
     } catch (e) { ouvrier = null; }
     if (!ouvrier) return Promise.resolve(maille(nom));
@@ -52,22 +64,22 @@
   /* ---------- Programmes ---------- */
   const COMMUN = `#version 300 es
 precision highp float; precision highp int;
-uniform mat4 uV,uM,uO; uniform float uDec[${COUCHES}],uPlein[${COUCHES}],uMonte[${COUCHES}],uVol;
+uniform mat4 uV,uM,uO; uniform float uDec[${COUCHES}],uPlein[${COUCHES}],uMonte[${COUCHES}],uVol,uPas; uniform vec2 uVent;
 float cale(float t){ t=1.-clamp(t,0.,1.); return 1.-t*t*t*t; }
 // la pièce arrive d'en haut et se pose ; une branche, un passant grandissent sur place
-vec3 place(vec3 p,vec3 n,vec2 uv,vec4 q,out float la){ float e=cale((uMonte[int(q.x)]*1.3-q.y)/.3); la=step(1e-4,e)*step(.004,uPlein[int(q.x)]); if(q.y<=0.){ e=step(.0005,uMonte[int(q.x)]); la*=e; } if(q.w>4.5) p-=n*uv.x*(1.-e); else p.z+=(1.-e)*uVol; p.z+=uDec[int(q.x)]; return p; }`;
+vec3 place(vec3 p,vec3 n,vec2 uv,vec4 q,out float la){ float e=cale((uMonte[int(q.x)]*(1.+uPas)-q.y)/uPas); la=step(1e-4,e)*step(.004,uPlein[int(q.x)]); if(q.y<=0.){ e=step(.0005,uMonte[int(q.x)]); la*=e; } if(q.w>4.5&&q.w<5.5) p-=n*uv.x*(1.-e); else p.z+=(1.-e)*uVol; p.z+=uDec[int(q.x)]; p.xy+=uVent*pow(max(p.z,0.)/9.,1.5); return p; }`;
   const VS = COMMUN + `
-in vec3 p,n; in vec2 uv; in vec4 q; out vec3 vP,vN,vL; out vec2 vT; flat out vec4 vQ; out vec3 vS;
-void main(){ float la; vec3 w=place(p,n,uv,q,la); vL=p; vec4 m=uM*vec4(w,1.); vP=m.xyz; vN=normalize(mat3(uM)*n); vT=uv; vQ=q; vec4 s=uO*m; vS=s.xyz*.5+.5; gl_Position=la>0.?uV*m:vec4(2.,2.,2.,1.); }`;
+in vec3 p,n; in vec2 uv; in vec4 q; out vec3 vP,vN,vL; out float vH; out vec2 vT; flat out vec4 vQ; out vec3 vS;
+void main(){ float la; vec3 w=place(p,n,uv,q,la); vL=p; vH=w.z; vec4 m=uM*vec4(w,1.); vP=m.xyz; vN=normalize(mat3(uM)*n); vT=uv; vQ=q; vec4 s=uO*m; vS=s.xyz*.5+.5; gl_Position=la>0.?uV*m:vec4(2.,2.,2.,1.); }`;
   const VO = COMMUN + `
 in vec3 p,n; in vec2 uv; in vec4 q; flat out vec2 vQ; out float vZ;
-void main(){ float la; vec3 w=place(p,n,uv,q,la); vQ=q.xy; vZ=p.z; gl_Position=la>0.&&int(q.x)!=6?uO*uM*vec4(w,1.):vec4(2.,2.,2.,1.); }`;
+void main(){ float la; vec3 w=place(p,n,uv,q,la); vQ=q.xy; vZ=w.z; gl_Position=la>0.&&int(q.x)!=6?uO*uM*vec4(w,1.):vec4(2.,2.,2.,1.); }`;
   const FO = `#version 300 es
-precision highp float; uniform float uPlein[${COUCHES}]; flat in vec2 vQ; in float vZ; void main(){ if(uPlein[int(vQ.x)]<.5) discard; }`;
+precision highp float; uniform float uPlein[${COUCHES}]; uniform vec2 uTr; flat in vec2 vQ; in float vZ; void main(){ if(uPlein[int(vQ.x)]<.5||vZ<uTr.x||vZ>uTr.y) discard; }`;
   const FS = `#version 300 es
 precision highp float; precision highp int;
-in vec3 vP,vN,vL; in vec2 vT; flat in vec4 vQ; in vec3 vS; out vec4 s;
-uniform sampler2D tA,tB,tC,tN; uniform highp sampler2D tZ; uniform vec3 uSol,uOeil; uniform float uSolE,uCiel,uReb,uNuit,uNoir,uEcl,uRang,uPlein[${COUCHES}],uOT,uPen,uExpo,uSolA; uniform int uSolo; uniform vec4 uBord; uniform vec3 uLampe;
+in vec3 vP,vN,vL; in float vH; in vec2 vT; flat in vec4 vQ; in vec3 vS; out vec4 s;
+uniform sampler2D tA,tB,tC,tN; uniform highp sampler2D tZ; uniform vec3 uSol,uOeil; uniform float uSolE,uCiel,uReb,uNuit,uNoir,uEcl,uRang,uPlein[${COUCHES}],uOT,uPen,uExpo,uSolA,uAO,uFlux,uFluxA; uniform vec2 uTr; uniform int uSolo; uniform vec4 uBord; uniform vec3 uLampe;
 float bruit(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 const vec2 D[16]=vec2[16](vec2(-.942,-.399),vec2(.945,-.769),vec2(-.094,-.929),vec2(.345,.294),vec2(-.915,.457),vec2(-.815,-.879),vec2(-.382,.277),vec2(.974,.756),vec2(.443,-.975),vec2(.537,-.473),vec2(-.265,-.418),vec2(.791,.191),vec2(-.242,.997),vec2(-.814,.914),vec2(.199,.786),vec2(.143,-.141));
 float ombre(vec3 n){
@@ -79,24 +91,27 @@ float ombre(vec3 n){
 }
 vec3 srgb(vec3 c){ c=clamp(c,0.,1.); return mix(12.92*c,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); }
 void main(){
-  int co=int(vQ.x); vec3 n=normalize(vN); if(!gl_FrontFacing&&vQ.w<4.5) n=-n;
+  int co=int(vQ.x); vec3 n=normalize(vN); if(co!=6){ if(vH<uTr.x||vH>uTr.y) discard; if(!gl_FrontFacing&&uTr.y<90.&&vQ.w<4.5){ s=vec4(vec3(uNoir*.9),1.); return; } } if(!gl_FrontFacing&&(vQ.w<4.5||vQ.w>5.5)) n=-n;
   float o=ombre(n),nl=max(dot(n,uSol),0.);
   if(co==6){                                              // le sol : sur la page blanche il ne garde que l'ombre, sur la page noire il ne garde que la lumière
-    float A=uSolo==2?1.:mix(texture(tA,vT).r,texture(tC,vT).r,uEcl); if(uSolo==1) o=1.; float r=(uCiel*A+uSolE*nl*o+uReb*.12)/(uCiel+uSolE*nl+uReb*.12); vec2 g=min(vL.xy-uBord.xy,uBord.zw-vL.xy)/(uBord.zw-uBord.xy); float f=smoothstep(0.,.16,min(g.x,g.y));
+    float A=uSolo==2?1.:mix(1.,mix(texture(tA,vT).r,texture(tC,vT).r,uEcl),uAO); if(uSolo==1) o=1.; float r=(uCiel*A+uSolE*nl*o+uReb*.12)/(uCiel+uSolE*nl+uReb*.12); vec2 g=min(vL.xy-uBord.xy,uBord.zw-vL.xy)/(uBord.zw-uBord.xy); float f=smoothstep(0.,.16,min(g.x,g.y));
     float a=(1.-srgb(vec3(r)).r)*f*uPlein[6]*uSolA; vec2 e=vP.xy-uLampe.xy; vec3 l=vec3(0); if(uSolo!=1) l+=.20*nl*o*uSolE*exp(-dot(e,e)/(uLampe.z*uLampe.z)); if(uSolo!=2) l+=uNuit*vec3(1.,.74,.46)*texture(tN,vT).r*texture(tN,vT).r*1.5; l*=f*uPlein[6];
     vec3 cl=srgb(l)+(bruit(gl_FragCoord.xy+7.)-.5)*.012*step(.0004,l.x); s=vec4(max(cl,0.)*uNoir,a*(1.-uNoir)); return; }
-  float A,B; if(vQ.w>4.5){ A=.62+.30*n.z; B=.10; } else { A=mix(texture(tA,vT).r,texture(tC,vT).r,uEcl); B=texture(tB,vT).r*.5; }
+  float A,B; if(vQ.w>4.5){ A=vQ.w>5.5?.70+.24*n.z-.10*(1.-smoothstep(0.,1.2,vL.z))*step(vQ.w,7.5):.62+.30*n.z; B=vQ.w>5.5?.34:.10; } else { A=mix(texture(tA,vT).r,texture(tC,vT).r,uEcl); B=texture(tB,vT).r*.5; if(vQ.w>2.&&uTr.y<90.) A=mix(A,max(A,.74+.12*n.z),smoothstep(4.2,1.4,uTr.y-vH)); }
   float alb=.90; if(vQ.w>.5&&vQ.w<1.5&&abs(n.z)<.7){ float z=vL.z/uRang,w=fwidth(z),d=abs(fract(z)-.5); alb*=1.-.26*(1.-smoothstep(0.,w*1.1+.012,.5-d))*smoothstep(.55,.2,w); }
-  if(vQ.w>4.5) alb=.80; float E=alb*(uCiel*A+uSolE*(nl*o+uReb*B)); float e=E*uExpo; if(e>.7) e=.7+.42*(1.-exp((.7-e)/.42)); vec3 c=vec3(e);     // une façade en plein soleil reste un peu moins blanche que la page : sa silhouette se lit
+  if(vQ.w>4.5&&vQ.w<5.5) alb=.80; float E=alb*(uCiel*A+uSolE*(nl*o+uReb*B)); float e=E*uExpo; if(e>.7) e=.7+.42*(1.-exp((.7-e)/.42)); vec3 c=vec3(e);     // une façade en plein soleil reste un peu moins blanche que la page : sa silhouette se lit
   if(uNuit>0.){ if(vQ.w>2.9&&vQ.w<3.1) c+=uNuit*vec3(1.,.76,.47)*(.55+.75*A); else if(vQ.w<4.5){ float k=texture(tN,vT).r; c+=uNuit*vec3(1.,.72,.43)*k*k*2.6*alb; } }
-  c=min(c,c*.5+.46*(1.-exp(-c*2.4))); vec3 h=srgb(c)+(bruit(gl_FragCoord.xy+3.)-.5)*.008; s=vec4(h,1.);
+  c=min(c,c*.5+.46*(1.-exp(-c*2.4))); vec3 h=srgb(c)+(bruit(gl_FragCoord.xy+3.)-.5)*.008; if(vQ.w>5.5){                                             // le chantier : joints des blocs, efforts dans les barres, acier noir
+    if(vQ.w>7.5) h=mix(h*.16,vec3(.92),uNoir*.5); else if(vQ.w<6.5){ vec2 k=min(vT,1.-vT)/max(fwidth(vT),1e-5); h*=1.-.2*(1.-smoothstep(.35,1.25,min(k.x,k.y))); }
+    else if(uFluxA>0.){ float k=clamp(vT.x/9.5,0.,1.),x=abs(vT.y-.5)*2.,y=fract(vT.x*.62-uFlux)+x*x*.10,l=mix(.22,.74,k),w=fwidth(vT.x*.62)*1.2+.004,b=mix(.42,.86,k),f=fwidth(vT.y)*2.+.01; h=mix(h,vec3(0),uFluxA*step(-50.,vT.x)*smoothstep(0.,w,y-.02)*(1.-smoothstep(l-w,l,y))*(1.-smoothstep(b-f,b+f*.2,x))); } }
+  s=vec4(h,1.);
 }`;
   const VT = COMMUN + `
-in vec3 a,b; in vec4 q; uniform vec2 uT; uniform float uEp; out float vA; flat out float vC;
-void main(){ float la; vec3 A=place(a,vec3(0),vec2(0),vec4(q.xyz,0.),la),B=place(b,vec3(0),vec2(0),vec4(q.xyz,0.),la); vec4 P=uV*uM*vec4(A,1.),Q=uV*uM*vec4(B,1.); vec2 i=vec2(gl_VertexID&1,gl_VertexID>>1); vC=q.x;
-  vec2 d=(Q.xy/Q.w-P.xy/P.w)*uT; float l=length(d); d=l>1e-4?d/l:vec2(1,0); vec2 k=vec2(-d.y,d.x); vec4 R=i.x<.5?P:Q; R.xy+=(k*(i.y*2.-1.)+d*(i.x*2.-1.)*.5)*uEp*q.w/uT*R.w; R.z-=.0006*R.w; gl_Position=P.w>0.&&Q.w>0.?R:vec4(2.,2.,2.,1.); vA=1.; }`;
+in vec3 a,b; in vec4 q; uniform vec2 uT; uniform float uEp,uTrace; uniform vec4 uBornes; out float vA; out float vZ; flat out float vC;
+void main(){ float la; vec3 A=place(a,vec3(0),vec2(0),vec4(q.xyz,0.),la),B=place(b,vec3(0),vec2(0),vec4(q.xyz,0.),la); float tt=clamp(uTrace*1.7-.7*fract(sin(dot(a.xy+b.yx*1.7+a.z*3.1,vec2(12.9898,78.233)))*43758.5453),0.,1.); tt=1.-pow(1.-tt,3.); if(tt<=0.) la=0.; B=mix(A,B,tt); vec4 P=uV*uM*vec4(A,1.),Q=uV*uM*vec4(B,1.); vec2 i=vec2(gl_VertexID&1,gl_VertexID>>1); vC=q.x;
+  vec2 d=(Q.xy/Q.w-P.xy/P.w)*uT; float l=length(d); d=l>1e-4?d/l:vec2(1,0); vec2 k=vec2(-d.y,d.x); vec4 R=i.x<.5?P:Q; R.xy+=(k*(i.y*2.-1.)+d*(i.x*2.-1.)*.5)*uEp*q.w/uT*R.w; R.z-=.0006*R.w; vZ=i.x<.5?A.z:B.z; gl_Position=P.w>0.&&Q.w>0.&&tt>0.?R:vec4(2.,2.,2.,1.); float X=(uM*vec4(i.x<.5?A:B,1.)).x; vA=smoothstep(uBornes.x,uBornes.y,X)*(1.-smoothstep(uBornes.z,uBornes.w,X)); }`;
   const FT = `#version 300 es
-precision highp float; uniform float uTrait[${COUCHES}]; uniform float uNoir; flat in float vC; in float vA; out vec4 s; void main(){ float a=uTrait[int(vC)]; if(a<.01) discard; s=vec4(vec3(uNoir)*a,a); }`;
+precision highp float; uniform float uTrait[${COUCHES}]; uniform float uNoir; uniform vec2 uTr; flat in float vC; in float vA,vZ; out vec4 s; void main(){ float a=uTrait[int(vC)]*vA; if(a<.01||vZ<uTr.x-.01||vZ>uTr.y+.01) discard; s=vec4(vec3(uNoir)*a,a); }`;
 
   /* ---------- Matrices ---------- */
   const fois = (a, b) => { const r = new Float32Array(16); for (let c = 0; c < 4; c++) for (let l = 0; l < 4; l++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + l] * b[c * 4 + k]; r[c * 4 + l] = s; } return r; };
@@ -127,7 +142,7 @@ precision highp float; uniform float uTrait[${COUCHES}]; uniform float uNoir; fl
       L.vt = gl.createVertexArray(); gl.bindVertexArray(L.vt); tampon(gl.ARRAY_BUFFER, m.traits); [[3, 0], [3, 12], [4, 24]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, o); gl.vertexAttribDivisor(i, 1); }); gl.bindVertexArray(null); L.nt = m.traits.length / 10;
     };
     const S = (G.LUMIERES || {})[nom] || {}, tex = async (src) => { if (!src) return this.blanc; const i = new Image(); i.src = src; await i.decode(); if (!this.gl) return null; const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
-    const quatre = [S.ciel, S.rebond, S.eclate, S.nuit], lit = souffle ? async () => { const r = []; for (const q of quatre) { await souffle(); r.push(await tex(q)); } return r; } : () => Promise.all(quatre.map(tex));
+    const quatre = [S.ciel, S.rebond, S.eclate, S.nuit], lit = !S.ciel ? () => Promise.resolve(quatre.map(() => this.blanc)) : souffle ? async () => { const r = []; for (const q of quatre) { await souffle(); r.push(await tex(q)); } return r; } : () => Promise.all(quatre.map(tex));
     return (L.pret = calcule(nom).then((m) => { if (!this.gl) return null; formes(m); return lit(); }).then((t) => { if (!t) return false; if (!S.eclate) t[2] = t[0]; L.t = t; this.sale = true; return true; }, () => { if (!L.m) return false; L.t = [this.blanc, this.blanc, this.blanc, this.blanc]; this.sale = true; return true; }));
   };
   // un premier dessin minuscule, hors de la page : la carte graphique prépare ses programmes avant qu'on en ait besoin
@@ -150,15 +165,15 @@ precision highp float; uniform float uTrait[${COUCHES}]; uniform float uNoir; fl
     const gl = this.gl; if (!gl || !this.l || !this.sale) return; this.sale = false; const vues = this.vues || [{ x: 0, y: 0, l: this.l, h: this.h, cam: this.cam, objets: this.objets, lum: this.lum }];
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.SCISSOR_TEST); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); vues.forEach((v) => this.montre(v));
   };
-  const zero = new Float32Array(COUCHES), tout = new Float32Array(COUCHES).fill(1), base = Float32Array.from([1, 1, 1, 1, 1, 0, 1, 1]);
+  const calme = [0, 0], entier = [-99, 99], partout = [-1e4, -9999, 9999, 1e4], zero = new Float32Array(COUCHES), tout = new Float32Array(COUCHES).fill(1), base = Float32Array.from([1, 1, 1, 1, 1, 0, 1, 1]);
   Maquette.prototype.montre = function (vu) {
     const gl = this.gl, L = vu.objets.filter((o) => this.lots[o.m] && this.lots[o.m].t && o.la !== false), s = Object.assign({}, JOUR, this.lum, vu.lum), r = this.r, X = Math.round(vu.x * r), Y = Math.round(this.c.height - (vu.y + vu.h) * r), W = Math.round(vu.l * r), H = Math.round(vu.h * r);
     if (!L.length || W < 2 || H < 2) return; const a = s.az * Math.PI / 180, e = s.el * Math.PI / 180, S = [Math.sin(a) * Math.cos(e), Math.cos(a) * Math.cos(e), Math.sin(e)], V = this.vue(vu.cam, vu.l / vu.h);
     // la carte d'ombre couvre tout ce qui est montré
     const b = L.map((o) => { const m = this.lots[o.m].m, M = matrice(o), p = m.centre, k = o.ech || 1, z = (o.haut || 0) / 2; return { c: [M[0] * p[0] + M[4] * p[1] + M[12], M[1] * p[0] + M[5] * p[1] + M[13], k * (p[2] + z) + (o.z || 0)], r: (m.rayon + z) * k }; }), c0 = mul(b.reduce((q, x) => add(q, x.c), [0, 0, 0]), 1 / b.length), R = Math.max(...b.map((x) => len(sub(x.c, c0)) + x.r)) * 1.02, D = R * 3;
     const O2 = fois(new Float32Array([1 / R, 0, 0, 0, 0, 1 / R, 0, 0, 0, 0, -1 / (R * 2), 0, 0, 0, -D / (R * 2), 1]), regarde(add(c0, mul(S, D)), mul(S, -1), Math.abs(S[2]) > .99 ? [0, 1, 0] : [0, 0, 1]));
-    const com = (p, o, plein) => { gl.uniformMatrix4fv(p.u.uV, false, V); gl.uniformMatrix4fv(p.u.uM, false, matrice(o)); gl.uniformMatrix4fv(p.u.uO, false, O2); gl.uniform1fv(p.u.uDec, o.dec || zero); gl.uniform1fv(p.u.uPlein, plein || o.plein || base); gl.uniform1fv(p.u.uMonte, o.monte == null ? tout : typeof o.monte === 'number' ? new Float32Array(COUCHES).fill(o.monte) : o.monte); gl.uniform1f(p.u.uVol, o.vol || 7); };
-    const lumiere = (o) => { const q = this.lots[o.m]; gl.uniform1f(u.uEcl, o.eclate || 0); gl.uniform1f(u.uRang, o.m === 'maison' ? .3 : .62); gl.uniform4fv(u.uBord, q.m.sol); q.t.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.bindVertexArray(q.va); };
+    const com = (p, o, plein) => { gl.uniformMatrix4fv(p.u.uV, false, V); gl.uniformMatrix4fv(p.u.uM, false, matrice(o)); gl.uniformMatrix4fv(p.u.uO, false, O2); gl.uniform1fv(p.u.uDec, o.dec || zero); gl.uniform1fv(p.u.uPlein, plein || o.plein || base); gl.uniform1fv(p.u.uMonte, o.monte == null ? tout : typeof o.monte === 'number' ? new Float32Array(COUCHES).fill(o.monte) : o.monte); gl.uniform1f(p.u.uVol, o.vol == null ? 7 : o.vol); gl.uniform1f(p.u.uPas, o.pas || .3); gl.uniform2fv(p.u.uVent, o.vent || calme); gl.uniform2fv(p.u.uTr, o.tranche || entier); };
+    const lumiere = (o) => { const q = this.lots[o.m]; gl.uniform1f(u.uEcl, o.eclate || 0); gl.uniform1f(u.uAO, o.contact == null ? 1 : o.contact); gl.uniform1f(u.uFlux, o.flux || 0); gl.uniform1f(u.uFluxA, o.efforts || 0); gl.uniform1f(u.uRang, o.m === 'maison' ? .3 : .62); gl.uniform4fv(u.uBord, q.m.sol); q.t.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.bindVertexArray(q.va); };
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.disable(gl.SCISSOR_TEST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fo); gl.viewport(0, 0, this.ot, this.ot); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(this.pO.p); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.2, 2);
     L.forEach((o) => { com(this.pO, o); gl.bindVertexArray(this.lots[o.m].va); gl.drawElements(gl.TRIANGLES, this.lots[o.m].m.n, gl.UNSIGNED_INT, 0); });
@@ -170,10 +185,10 @@ precision highp float; uniform float uTrait[${COUCHES}]; uniform float uNoir; fl
     const tr = L.filter((o) => o.trait && o.trait.some((x) => x > .01));
     if (tr.length) {
       gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); tr.forEach((o) => { com(p, o, o.trait); lumiere(o); gl.drawElements(gl.TRIANGLES, this.lots[o.m].m.n, gl.UNSIGNED_INT, 0); }); gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true);
-      const t = this.pT; gl.useProgram(t.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform2f(t.u.uT, W, H); gl.uniform1f(t.u.uNoir, s.noir); tr.forEach((o) => { const q = this.lots[o.m]; com(t, o, o.trait); gl.uniform1fv(t.u.uTrait, o.trait); gl.uniform1f(t.u.uEp, (o.ep || 1.5) * r); gl.bindVertexArray(q.vt); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, q.nt); }); gl.useProgram(p.p);
+      const t = this.pT; gl.useProgram(t.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform2f(t.u.uT, W, H); gl.uniform1f(t.u.uNoir, s.noir); tr.forEach((o) => { const q = this.lots[o.m]; com(t, o, o.trait); gl.uniform1fv(t.u.uTrait, o.trait); gl.uniform1f(t.u.uEp, (o.ep || 1.5) * r); gl.uniform1f(t.u.uTrace, o.trace == null ? 1 : o.trace); gl.uniform4fv(t.u.uBornes, o.bornes || partout); gl.bindVertexArray(q.vt); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, q.nt); }); gl.useProgram(p.p);
     }
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1i(u.uSolo, s.plaine ? 1 : 0);
-    L.forEach((o) => { if (o.plein && o.plein[6] <= 0) return; com(p, o); lumiere(o); gl.drawElements(gl.TRIANGLES, this.lots[o.m].m.ns, gl.UNSIGNED_INT, this.lots[o.m].m.n * 4); });
+    L.forEach((o) => { if ((o.plein && o.plein[6] <= 0) || !this.lots[o.m].m.ns) return; com(p, o); lumiere(o); gl.drawElements(gl.TRIANGLES, this.lots[o.m].m.ns, gl.UNSIGNED_INT, this.lots[o.m].m.n * 4); });
     if (s.plaine) { const [x0, y0, x1, y1] = s.plaine, w = this.sol4 || (this.sol4 = gl.createBuffer()); if (!this.vs4) { this.vs4 = gl.createVertexArray(); gl.bindVertexArray(this.vs4); gl.bindBuffer(gl.ARRAY_BUFFER, w); [[3, 0], [3, 12], [2, 24], [4, 32]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 48, o); }); } gl.bindVertexArray(this.vs4); gl.bindBuffer(gl.ARRAY_BUFFER, w); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([[x0, y0], [x1, y0], [x0, y1], [x1, y1]].flatMap((q) => [q[0], q[1], 0, 0, 0, 1, 0, 0, 6, 0, 0, 0])), gl.DYNAMIC_DRAW); com(p, {}, tout); gl.uniform1i(u.uSolo, 2); gl.uniform4f(u.uBord, x0, y0, x1, y1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, null); gl.disable(gl.SCISSOR_TEST);
   };

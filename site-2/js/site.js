@@ -1,8 +1,9 @@
 /* site.js : la maquette, proposition 2 « Le seuil ». Une seule page, plusieurs vues ; l'adresse (#projets, #p021…)
-   dit laquelle. Les contenus viennent de donnees.js, les dessins de dessin.js, le mouvement des portes de porte.js. */
+   dit laquelle. Les contenus viennent de donnees.js, les dessins de dessin.js, le mouvement des portes de porte.js,
+   les métiers joués par le logo de signe.js. */
 (() => {
   'use strict';
-  const D = window.MEROE, X = window.DESSIN, O = window.PORTE, root = document.documentElement;
+  const D = window.MEROE, X = window.DESSIN, O = window.PORTE, S = window.SIGNE, root = document.documentElement;
   const { clamp, mix, lisse, sort } = O.outils;
   const $ = (s, c) => (c || document).querySelector(s);
   const $$ = (s, c) => Array.from((c || document).querySelectorAll(s));
@@ -35,9 +36,10 @@
   /* ---------- Pièces communes ---------- */
   const plaque = (p) => '<p class="plaque"><span>' + p.nom + '</span><a href="#p' + p.n + '" data-plaque="' + p.n + '">Voir le projet</a></p>';
   const titre2 = (p) => '<span>' + p.t2[0] + '</span> <span>' + p.t2[1] + '</span>';
+  const lignes = (t) => t.map((l) => '<span><i>' + l + '</i></span>').join(' ');      // chaque ligne monte de sous son bord
   // un projet dans la suite de passages : la masse noire qui l'annonce, puis la salle, son image
   const etape = (p, i, haut, titre) => '<div class="etape" data-i="' + i + '" data-n="' + p.n + '" data-fx="' + p.ph.une.fx + '" data-fy="' + p.ph.une.fy + '"><div class="masse">' + haut
-    + '<div class="texte">' + (titre ? '<h2 class="carte-titre"><a href="#p' + p.n + '">' + titre2(p) + '</a></h2>' : '')
+    + '<div class="texte">' + (titre ? '<h2 class="carte-titre"><a href="#p' + p.n + '">' + lignes(p.t2) + '</a></h2>' : '')
     + '<p class="carte-g">' + (titre ? '' : '<span>' + p.nom + '</span> ') + '<span>' + lieu(p) + '</span> <span>' + p.etat + '</span></p><p class="carte-d"><span>' + p.court + '</span> <span>' + m2(p.surf) + '</span></p></div></div>'
     + '<a class="salle" href="#p' + p.n + '" aria-label="' + p.nom + ', ' + lieu(p) + '. Voir le projet">' + image(p.ph.une, { plein: true, tot: i === 0, paresse: false }) + '</a></div>';
   // la même chose sans mouvement
@@ -49,46 +51,72 @@
   const mots = (t) => t.split(' ').map((w) => '<span class="mot">' + w + '</span>').join(' ');
 
   /* ---------- Accueil ---------- */
+  const MEROE2 = '<img class="vue" src="' + fichier('meroe-2.jpg') + '" alt="La nécropole de Méroé, au Soudan : des pyramides étroites, dont une grande, sombre, au sommet coupé, avec une petite porte à son pied" decoding="async">';
+  const metier = (m, k, fixe) => '<div class="baie"><canvas data-k="' + (k + 1) + '" aria-hidden="true"></canvas><h3 class="baie-nom">' + m.nom + '</h3><p class="baie-lieu">' + (fixe ? m.court : m.long + '<br>' + m.reste) + '</p></div>';
   function vAccueil(el) {
-    const manifeste = '<p class="grand">MEROE dessine des bâtiments sobres, faits pour durer : un volume net, peu de matières, et la lumière.</p><a class="lien" href="#agence">Découvrir l’agence</a>';
-    const nom = '<p class="nom" aria-hidden="true">MEROE</p>';
-    const haut = bouge() ? `
+    const nom = '<p class="nom" aria-hidden="true"><span>' + 'MEROE'.split('').map((l) => '<b>' + l + '</b>').join('') + '</span></p>';
+    const ch = parN[D.chantier.p], ph = ch.ph[D.chantier.ph], t1 = 'À Méroé, au Soudan, les pyramides sont étroites et raides. Beaucoup ont perdu leur sommet. Au pied de chacune s’ouvre une petite porte.';
+    const dit = (cls, t, p) => '<div class="f-m ' + cls + '"><h2>' + lignes([t]) + '</h2><p>' + p + '</p></div>';
+    el.innerHTML = '<h1 class="sr">MEROE, agence d’architecture</h1>' + (bouge() ? `
 <section class="enfilade accueil" data-ton="noir" aria-label="Projets choisis">
 <div class="scene">
 <div class="fond">${nom}<p class="bas-g">Agence d’architecture</p><p class="bas-d">Défiler pour entrer</p></div>
 ${CHOIX.map((p, i) => etape(p, i, i ? plaque(CHOIX[i - 1]) : nom, i > 0)).join('')}
-<div class="etape" data-i="${CHOIX.length}"><div class="masse">${plaque(CHOIX[CHOIX.length - 1])}<div class="texte"><h2 class="carte-titre"><a href="#projets"><span>Tous les</span> <span>projets</span></a></h2></div></div><div class="salle blanche"><div class="clair">${manifeste}</div></div></div>
+<div class="etape jour" data-i="${CHOIX.length}" data-fx=".87" data-fy=".53" data-plein="1"><div class="masse">${plaque(CHOIX[CHOIX.length - 1])}<div class="texte"><h2 class="carte-titre"><a href="#projets">${lignes(['Tous les', 'projets'])}</a></h2></div></div><div class="salle brume meroe" aria-hidden="true">${MEROE2}</div></div>
+</div>
+</section>
+<section class="forme" data-ton="noir" aria-label="De Méroé au chantier : le logo et nos trois métiers">
+<div class="f-scene">
+<div class="f-photo brume meroe">${MEROE2}</div>
+<canvas class="f-dessin" aria-hidden="true"></canvas>
+<a class="f-chantier brume ferme" href="#p${ch.n}" data-fx=".5" data-fy=".8" aria-label="${ch.nom}, en chantier. Voir le projet">${image(ph, { paresse: false })}</a>
+<div class="f-textes"><p class="grand t1">${t1}</p><p class="grand t2">Nous en gardons deux formes, la masse et la porte.</p>${D.metiers.map((m, k) => dit('m' + (k + 1), m.nom, m.court)).join('')}</div>
+<div class="f-m t3"><h2><a href="#p${ch.n}">${lignes(ch.t2)}</a></h2><p>${D.chantier.phrase}<br><a class="lien" href="#p${ch.n}">Voir le chantier</a></p></div>
+<p class="f-credit">Nécropole de Méroé, photo Frehiwot Teklemedhin</p>
 </div>
 </section>` : `
 <section class="accueil fixe" data-ton="noir"><div class="scene"><div class="fond">${nom}<p class="bas-g">Agence d’architecture</p></div><div class="masse">${nom}</div><a class="salle" href="#p${CHOIX[0].n}" aria-label="${CHOIX[0].nom}. Voir le projet">${image(CHOIX[0].ph.une, { plein: true, tot: true })}</a></div></section>
 <section data-ton="blanc" class="fixe-suite" aria-label="Projets choisis">${CHOIX.map((p) => carteFixe(p) + '<a class="fixe-photo" href="#p' + p.n + '" tabindex="-1" aria-hidden="true">' + image(p.ph.une, { plein: true }) + '</a>').join('')}</section>
-<section class="fixe-manifeste" data-ton="noir">${manifeste}</section>`;
-    el.innerHTML = `<h1 class="sr">MEROE, agence d’architecture</h1>${haut}
-<section class="forme" data-ton="noir" aria-label="La forme du site vient de Méroé">
-<div class="f-scene">
-<div class="f-photo"><img class="vue" src="${fichier('meroe-2.jpg')}" alt="La nécropole de Méroé, au Soudan : des pyramides étroites, dont une grande, sombre, au sommet coupé, avec une petite porte à son pied" decoding="async"></div>
-<div class="f-masse" aria-hidden="true"></div><div class="f-porte" aria-hidden="true"></div>
-<div class="f-textes"><p class="grand t1">À Méroé, au Soudan, les pyramides sont étroites et raides. Beaucoup ont perdu leur sommet. Au pied de chacune s’ouvre une petite porte.</p><p class="grand t2">Nous en gardons deux formes, la masse et la porte. On entre par là dans chaque projet.</p></div>
-<p class="f-credit">Nécropole de Méroé, photo Frehiwot Teklemedhin</p>
-</div>
-</section>
-<section class="journal" data-ton="noir"><h2 class="titre-sec">Journal</h2><ul class="lignes">${ACTUS.slice(0, 3).map(nouvelle).join('')}</ul><p class="suite-lien"><a class="lien" href="#journal">Toutes les nouvelles</a></p></section>`;
+<section class="f-scene" data-ton="noir"><div class="f-photo brume meroe">${MEROE2}</div><div class="f-textes"><p class="grand">${t1}</p></div><p class="f-credit">Nécropole de Méroé, photo Frehiwot Teklemedhin</p></section>
+<section class="facade-sec claire" data-ton="noir"><h2 class="titre-sec">Trois métiers</h2><div class="facade trois metiers">${D.metiers.map((m, k) => metier(m, k, true)).join('')}</div></section>
+<section class="chantier-fixe" data-ton="noir"><h2 class="titre-sec"><a href="#p${ch.n}">${ch.nom}</a></h2><p>${D.chantier.phrase}<br><a class="lien" href="#p${ch.n}">Voir le chantier</a></p><a class="fixe-photo" href="#p${ch.n}" tabindex="-1" aria-hidden="true">${image(ph)}</a></section>`);
     const vie = [];
     const enf = $('.enfilade', el), scene = $('.accueil .scene', el);
     if (enf) {
-      const st = O.Passages(enf, { debut: 1, ton: tonScene, mesure: placeNom });
+      const st = O.Passages(enf, { debut: 1, ton: tonScene, mesure: placeNom, suit: enseigne });
       vie.push(st); el._scene = st; st.dans = enf;
-    } else vie.push({ mesure() {
-      const g = O.mesures(scene.clientWidth, scene.clientHeight);
-      O.legendes(g, scene);
-      placeNom(g, scene);
-      $('.masse', scene).style.clipPath = O.trapeze(g.W / 2, g.H, g.yb, g.yh, O.PENTE);
-      $('.salle', scene).style.clipPath = O.trapeze(g.W / 2, g.H, g.by, g.hy, O.JAMBAGE);
-      const v = $('.salle .vue', scene), k = 1.06 * Math.max(g.hy / g.H, 2 * g.by / g.W);
-      v.style.transformOrigin = '50% 100%'; v.style.transform = 'scale(' + k + ')';
-    } });
-    vie.push(laForme($('.forme', el)));
+      const f = S.scene($('.forme', el), { bouge: true, suit: (v) => { if ($('.forme', el).getBoundingClientRect().top < 1) enseigne(v); } });
+      vie.push(f); el._forme = f;
+      // la souris devant la porte de la pyramide : elle s'entrouvre
+      scene.addEventListener('pointermove', (ev) => {
+        if (!fin.matches) return;
+        const W = scene.clientWidth, H = scene.clientHeight, d = Math.hypot((ev.clientX - W / 2) / (.3 * H), (ev.clientY - .9 * H) / (.5 * H));
+        st.vise(clamp((ev.clientX - W / 2) / (.3 * H), -1, 1), clamp(1.5 - d, 0, 1));
+      }, { passive: true });
+      scene.addEventListener('pointerleave', () => st.vise(0, 0));
+    } else {
+      vie.push({ mesure() {
+        const g = O.mesures(scene.clientWidth, scene.clientHeight);
+        O.legendes(g, scene);
+        placeNom(g, scene);
+        $('.masse', scene).style.clipPath = O.trapeze(g.W / 2, g.H, g.yb, g.yh, O.PENTE);
+        $('.salle', scene).style.clipPath = O.trapeze(g.W / 2, g.H, g.by, g.hy, O.JAMBAGE);
+        const v = $('.salle .vue', scene), k = 1.06 * Math.max(g.hy / g.H, 2 * g.by / g.W);
+        v.style.transformOrigin = '50% 100%'; v.style.transform = 'scale(' + k + ')';
+      } });
+      vie.push(S.trio($('.facade-sec', el), { bouge: false, encre: '#000' }));
+    }
     return vie;
+  }
+  // le logo du menu imite la porte de la page : fermé sur la pyramide, grand ouvert sur une photo
+  const traceLogo = $('.enseigne path');
+  let ouvert = -1;
+  function enseigne(v) {
+    v = Math.round(v * 40) / 40;
+    if (v === ouvert) return;
+    ouvert = v;
+    const m = (a, b) => mix(a, b, v).toFixed(2), y = m(15.8, 9.4);
+    traceLogo.setAttribute('d', 'M0 24L8 0L12 0L20 24ZM' + m(7.1, 3.9) + ' 24L' + m(12.9, 16.1) + ' 24L' + m(11.9, 14.3) + ' ' + y + 'L' + m(8.1, 5.7) + ' ' + y + 'Z');
   }
   // le nom, à la même place dans le blanc et dans le noir : il s'inverse au passage de la pyramide
   function placeNom(g, scene) {
@@ -105,45 +133,6 @@ ${CHOIX.map((p, i) => etape(p, i, i ? plaque(CHOIX[i - 1]) : nom, i > 0)).join('
     if (e0) e0.style.setProperty('--leg-y', Math.round(vide > 130 ? y + cap + vide / 2 - 36 : Math.min(.21 * g.H, y - 100)) + 'px');
   }
   function largeurTexte(el) { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; }
-
-  /* La forme du site : le contour se prend sur la photographie, puis reste seul */
-  function laForme(el) {
-    if (!el) return {};
-    const scene = $('.f-scene', el), photo = $('.f-photo', el), im = $('img', photo), masse = $('.f-masse', el), porte = $('.f-porte', el), t1 = $('.t1', el), t2 = $('.t2', el), credit = $('.f-credit', el);
-    // relevé sur la photo, en pixels : sommet gauche, sommet droit, pied droit, pied gauche
-    const PYR = [[1717, 733], [1858, 725], [1982, 914], [1633, 914]], PTE = [[1777, 867], [1811, 867], [1811, 914], [1777, 914]];
-    let W = 0, H = 0, A = null, B = null, a = null, b = null;
-    const poly = (p) => 'polygon(' + p.map((q) => q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px').join(',') + ')';
-    const entre = (p, q, t) => p.map((v, i) => [mix(v[0], q[i][0], t), mix(v[1], q[i][1], t)]);
-    const monte = (p, t) => [entre([p[3]], [p[0]], t)[0], entre([p[2]], [p[1]], t)[0], p[2], p[3]];
-    function rendu(t) {
-      const u1 = lisse(clamp((t - .14) / .2, 0, 1)), ud = lisse(clamp((t - .33) / .1, 0, 1)), u2 = lisse(clamp((t - .46) / .24, 0, 1)), u3 = lisse(clamp((t - .48) / .4, 0, 1));
-      masse.style.clipPath = u1 ? poly(monte(entre(A, a, u3), u1)) : 'polygon(0 0,0 0,0 0)';
-      porte.style.clipPath = ud ? poly(monte(entre(B, b, u3), ud)) : 'polygon(0 0,0 0,0 0)';
-      photo.style.opacity = 1 - u2;
-      credit.style.opacity = 1 - u2;
-      t1.style.opacity = 1 - lisse(clamp((t - .4) / .1, 0, 1));
-      t2.style.opacity = lisse(clamp((t - .66) / .14, 0, 1));
-    }
-    function defile() {
-      if (!A) return;
-      const r = el.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > window.innerHeight) return;
-      rendu(bouge() ? clamp(-r.top / Math.max(1, r.height - H), 0, 1) : .3);
-    }
-    return {
-      mesure() {
-        W = scene.clientWidth; H = scene.clientHeight;
-        const s = Math.max(W / 2000, H / 1500), pos = getComputedStyle(im).objectPosition.split(' ').map((v) => parseFloat(v) / 100), x0 = (W - 2000 * s) * pos[0], y0 = (H - 1500 * s) * pos[1];
-        A = PYR.map((p) => [x0 + p[0] * s, y0 + p[1] * s]); B = PTE.map((p) => [x0 + p[0] * s, y0 + p[1] * s]);
-        const h = H * (W < H * .8 ? .44 : .56), f = h / 2.4, c = W / 2;           // la pyramide de l'accueil, en plus petit : 2,4 de haut pour 1 de demi-base
-        a = [[c - .2 * f, H - h], [c + .2 * f, H - h], [c + f, H], [c - f, H]];
-        b = [[c - .19 * f, H - .34 * h], [c + .19 * f, H - .34 * h], [c + .29 * f, H], [c - .29 * f, H]];
-        defile();
-      },
-      defile: defile
-    };
-  }
 
   /* ---------- Projets : une façade de portes, puis la liste ---------- */
   function vProjets(el) {
@@ -195,17 +184,12 @@ ${bouge() ? '<section class="enfilade suite" data-ton="noir" aria-label="Projet 
 
   /* ---------- Agence ---------- */
   function vAgence(el) {
-    const pr = (ph, t, x) => '<div class="baie"><span class="ouv">' + image(ph) + '</span><h3 class="baie-nom">' + t + '</h3><p class="baie-lieu">' + x + '</p></div>';
     el.innerHTML = `
 <section class="credo" data-ton="noir"><div class="credo-scene"><h1 class="sr">Agence</h1><p class="tres-grand allume">${mots('Un volume net, une matière, une lumière. MEROE construit peu de formes et les tient jusqu’au bout.')}</p><p class="note">Texte provisoire, à écrire avec l’agence.</p></div></section>
-<section class="facade-sec noire" data-ton="blanc"><h2 class="titre-sec">Notre façon de faire</h2><div class="facade trois">
-${pr(Object.assign({}, parN['021'].ph.pres, { pos: '30% 50%' }), 'Peu de matières', 'Une ou deux par projet, choisies près du chantier et laissées apparentes.')}
-${pr(Object.assign({}, parN['018'].ph.dos, { pos: '44% 50%' }), 'La lumière d’abord', 'Le plan se règle sur le soleil : où il entre, où il s’arrête, quelle ombre il porte.')}
-${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer', 'Des volumes simples, faciles à entretenir, que l’on transforme sans tout défaire.')}
-</div></section>
+<section class="facade-sec noire" data-ton="blanc"><h2 class="titre-sec">Trois métiers, un même projet</h2><div class="facade trois metiers">${D.metiers.map((m, k) => metier(m, k)).join('')}</div></section>
 <section class="equipe" data-ton="noir"><h2 class="titre-sec">L’équipe</h2><ul class="lignes">${['[Fonction]', '[Fonction]', '[Fonction]', '[Fonction]'].map((f) => '<li><span class="ligne"><span class="l-date">[Depuis l’année]</span><span class="l-titre">[Prénom Nom]</span><span class="l-cat">' + f + '</span></span></li>').join('')}</ul></section>`;
     const sec = $('.credo', el), ms = $$('.mot', el);
-    return [{ mesure() { this.defile(); }, defile() {
+    return [S.trio($('.facade-sec', el), { bouge: bouge() }), { mesure() { this.defile(); }, defile() {
       const r = sec.getBoundingClientRect(), t = bouge() ? clamp(-r.top / Math.max(1, r.height - window.innerHeight) * 1.15 + .12, 0, 1) : 1;
       ms.forEach((m, i) => { m.classList.toggle('on', i / ms.length < t); });
     } }];
@@ -245,12 +229,17 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
     tonDeScene = t; inverse = !!inv;
     if (vueEl && (!enPassage || porteOuvre)) regleTon(vueEl);
   }
+  // le bas de l'écran touche-t-il une partie noire de la page ? Safari prolonge alors ce noir sous sa barre
+  function noirEnBas(el) {
+    const b = window.innerHeight - 4, touche = (s) => { const r = s.getBoundingClientRect(); return r.height > 0 && r.top < b && r.bottom > b; };
+    return touche(pied) || $$('[data-ton="blanc"]:not(.enfilade, .une)', el).some(touche);
+  }
   function regleTon(el) {
     let t = '', libre = true, inv = false;
     $$('[data-ton]', el).forEach((s) => {
       const r = s.getBoundingClientRect();
       if (r.top > 36 || r.bottom <= 36) return;
-      const part = s.classList.contains('enfilade') && r.bottom < window.innerHeight - 2;   // la scène s'en va vers le haut, avec son texte
+      const part = s.matches('.enfilade,.forme') && r.bottom < window.innerHeight - 2;   // la scène s'en va vers le haut, avec son texte
       libre = s.matches(bouge() ? '.enfilade,.accueil,.une,.forme' : '.accueil,.une') && !part && !(s.classList.contains('suite') && (!el._scene || !el._scene.dansScene()));
       t = s.classList.contains('enfilade') ? (s.classList.contains('suite') && (!el._scene || !el._scene.dansScene()) ? t : tonDeScene || s.dataset.ton) : s.dataset.ton;
       inv = inverse && !part && s.matches('.enfilade.accueil');
@@ -260,8 +249,7 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
     const y = window.scrollY;
     if (Math.abs(y - yVu) > 5) { monte = y < yVu; yVu = y; }
     tete.classList.toggle('pleine', !libre);
-    const f = $('.forme', el), rf = f && f.getBoundingClientRect();
-    root.classList.toggle('au-sol', (!!el._scene && el._scene.dansScene()) || (!!rf && rf.top <= 1 && rf.bottom >= window.innerHeight - 1));
+    root.classList.toggle('au-sol', !!el._scene && el._scene.dansScene() && !el._scene.claire() || noirEnBas(el));
     tete.classList.toggle('cachee', !libre && !monte && y > 90 && !tete.contains(document.activeElement));
     const enf = $('.accueil', el), r = enf && enf.getBoundingClientRect();
     tete.classList.toggle('sans-nom', !!r && r.top > -.42 * window.innerHeight * (bouge() ? 1 : 1.6) && r.bottom > 0);
@@ -292,7 +280,7 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
   const bas = () => Math.max(0, root.scrollHeight - window.innerHeight);
   window.addEventListener('wheel', (ev) => {
     if (ev.ctrlKey || ev.metaKey || ev.defaultPrevented) return;
-    if (enPassage || !menu.hidden) { ev.preventDefault(); return; }
+    if (enPassage || !menu.hidden || entre) { ev.preventDefault(); return; }
     if (!bouge() || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
     ev.preventDefault();
     const d = ev.deltaY * (ev.deltaMode === 1 ? 34 : ev.deltaMode === 2 ? window.innerHeight : 1);
@@ -328,6 +316,7 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
     visee = route;
     basculeMenu(false);
     arrete();
+    if (entre) entre.coupe();
     if (nom) memoire[nom] = window.scrollY;
     const retour = /^p\d/.test(nom) && !projet && memoire[route] != null && !o.neuf;
     nom = route;
@@ -340,6 +329,7 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
       neuve.classList.remove('arrive');
       root.classList.toggle('sans-pied', projet && bouge());
       root.classList.toggle('sur-projet', projet);
+      root.classList.toggle('sur-accueil', route === 'accueil' && bouge());
       window.scrollTo(0, retour ? memoire[route] : 0);
       enPassage = false;
       mesureTout(); bat();
@@ -347,7 +337,7 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
     const anime = bouge() && !premier;
     if (anime) { enPassage = true; tete.classList.remove('inverse'); if (!o.direct) neuve.classList.add('arrive'); }
     pages.appendChild(neuve);
-    tonDeScene = ''; inverse = false;
+    tonDeScene = ''; inverse = false; enseigne(0);
     vueEl = neuve;
     vie = (ROUTES[route] || vProjet)(neuve, route) || [];
     if (o.noeud && projet) { const im = $('img', o.noeud); im.alt = parN[route.slice(1)].ph.une.leg; im.style.transform = ''; $('.une picture', neuve).replaceWith(o.noeud); }
@@ -382,14 +372,17 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
     if (retour) { neuve.scrollTop = memoire[route]; vie.forEach((v) => { if (v.mesure) v.mesure(); }); }
     neuve.style.clipPath = 'polygon(0 0,0 0,0 0)';
     let noir = null;
-    if (!o.porte) { noir = document.createElement('div'); noir.className = 'noir'; noir.style.clipPath = 'polygon(0 0,0 0,0 0)'; pages.appendChild(noir); }
+    const signe = o.porte ? null : signeMenu();
+    if (!o.porte) { tete.classList.add('part'); noir = document.createElement('div'); noir.className = 'noir'; noir.style.clipPath = 'polygon(0 0,0 0,0 0)'; pages.appendChild(noir); }
     const memePhoto = o.im && une && nomDe(o.im) === nomDe(une);
     const part = () => {
-      if (moi !== jeton) { neuve.remove(); if (noir) noir.remove(); return; }
+      if (moi !== jeton) { neuve.remove(); if (noir) noir.remove(); tete.classList.remove('part'); return; }
       if (masse && projet) masse.classList.add('attend');
+      neuve.classList.add('entre');                              // les titres montent, les portes de la page s'ouvrent
       let vire = false;
-      O.franchit(neuve, { depuis: o.porte, masse: noir, im: memePhoto ? une : null, cadre: o.cadre, suit(e) { if (e > .8 && !vire) { vire = true; regleTon(neuve); } } }, () => {
+      O.franchit(neuve, { depuis: o.porte, signe: signe, masse: noir, im: memePhoto ? une : null, cadre: o.cadre, couvre() { if (moi === jeton) ton('blanc'); }, suit(e) { if (e > .84 && !vire) { vire = true; regleTon(neuve); tete.classList.remove('part'); } } }, () => {
         if (noir) noir.remove();
+        tete.classList.remove('part');
         if (moi !== jeton) { if (neuve !== vueEl) neuve.remove(); return; }
         pose();
         if (masse && projet) { masse.classList.remove('attend'); masse.classList.add('monte'); setTimeout(() => masse.classList.remove('monte'), 1000); }
@@ -400,6 +393,11 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
   }
   const reprend = (im) => ({ direct: O.cadre(im), noeud: im.closest('picture') });
   const nomDe = (im) => (im.currentSrc || im.src).split('/').pop();
+  // la place du logo dans le menu, même quand le menu est rentré
+  function signeMenu() {
+    const r = $('.enseigne svg').getBoundingClientRect(), dy = tete.classList.contains('cachee') ? tete.offsetHeight * 1.01 : 0;
+    return { x: r.left + r.width / 2, y: r.bottom + dy, b: r.width / 2, h: r.height };
+  }
 
   window.addEventListener('hashchange', () => { const r = lire(); if (r !== visee) montre(r); });   // un clic a déjà lancé sa page : l'adresse qui suit ne la relance pas
 
@@ -412,7 +410,7 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
     ev.preventDefault();
     if (enPassage) return;
     dit('');
-    if (r === visee) { basculeMenu(false); glisse(0); return; }
+    if (r === visee) { basculeMenu(false); if (r === 'accueil' && window.scrollY < 4 && a.closest('.enseigne') && !entre) ouverture(r); else glisse(0); return; }   // le logo, tout en haut de l'accueil, rejoue l'entrée
     if (!bouge()) { va(r); return; }
     const st = vueEl && vueEl._scene, et = a.closest('.etape');
     if (st && et && /^p\d/.test(r)) {
@@ -428,13 +426,16 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
     if (ouv && im && /^p\d/.test(r) && ouv.getBoundingClientRect().width > 40) { va(r, { porte: O.porteDe(ouv), im: im, cadre: O.cadre(im) }); return; }
     va(r, { neuf: true });
   });
-  // au clavier, la suite de portes avance jusqu'au projet qui prend le focus
+  // au clavier, la page avance jusqu'au chantier, puis jusqu'au projet qui prend le focus
+  document.addEventListener('focusin', (ev) => {
+    if (vueEl && vueEl._forme && !enPassage && ev.target.matches('.forme a:focus-visible')) glisse(vueEl._forme.chantier());
+  });
   document.addEventListener('focusin', (ev) => {
     const st = vueEl && vueEl._scene, et = ev.target.closest && ev.target.closest('.etape');
     if (!st || !et || enPassage || !ev.target.matches(':focus-visible') || !st.position) return;
     const i = ev.target.dataset.plaque ? CHOIX.indexOf(parN[ev.target.dataset.plaque]) : +et.dataset.i;
     if (vueEl.contains($('.suite', vueEl))) return;
-    if (st.image(i)) glisse(st.position(i));
+    if (st.image(i) && i < CHOIX.length) glisse(st.position(i));
   });
 
   /* ---------- Photos en couleur, à la demande ---------- */
@@ -523,16 +524,39 @@ ${pr(Object.assign({}, parN['018'].ph.basse, { pos: '78% 50%' }), 'Faire durer',
   if (mq.addEventListener) mq.addEventListener('change', () => { regleCalme(); refait(); });
   function refait() { const r = nom, y = window.scrollY, h = bas(); vie.forEach((v) => { if (v.quitte) v.quitte(); }); if (vueEl) vueEl.remove(); vueEl = null; vie = []; nom = ''; montre(r, { sansEntree: true }); window.scrollTo(0, h ? y / h * bas() : 0); bCalme.focus({ preventScroll: true }); }
 
-  /* ---------- Première visite : la pyramide sort du sol, sa porte s'ouvre ---------- */
+  /* ---------- L'entrée de l'accueil : une fente de lumière, les projets dans la porte, puis on recule ----------
+     Elle se joue à chaque chargement de l'accueil. Le moindre geste la termine. */
+  let entre = null;
   function ouverture(route) {
     const st = vueEl._scene;
-    if (route !== 'accueil' || !st || !st.entree || lu('meroe2-entree') === '1' || window.scrollY > 4 || root.classList.contains('vu')) { root.classList.add('vu'); return; }
-    root.classList.add('vu');
-    garde('meroe2-entree', '1');
-    const im = st.image(0), pret = Promise.race([Promise.all([im && im.decode ? im.decode().catch(() => 0) : 0, document.fonts ? document.fonts.ready : 0]), new Promise((r) => setTimeout(r, 1200))]);
-    st.voile(true);
-    pret.then(() => { st.voile(false); st.entree(); });
+    if (route !== 'accueil' || !st || !st.entree || window.scrollY > 4 || !bouge()) return;
+    const salle = $('.etape .salle', vueEl), masse = $('.etape .masse', vueEl), texte = $('.etape .texte', vueEl), suite = CHOIX.slice(1).concat(CHOIX[0]);
+    const passes = suite.slice(0, -1).map((p) => {
+      const d = document.createElement('div');
+      d.className = 'passe'; d.dataset.fx = p.ph.une.fx; d.dataset.fy = p.ph.une.fy; d.innerHTML = image(p.ph.une, { plein: true, paresse: false });
+      salle.before(d);
+      return d;
+    });
+    const gen = document.createElement('div');
+    gen.className = 'generique'; gen.setAttribute('aria-hidden', 'true'); gen.innerHTML = '<p class="carte-g"></p><p class="carte-d"></p>';
+    masse.appendChild(gen);
+    root.classList.add('debut'); tete.classList.add('attend'); texte.hidden = true;
+    const ici = st.entree(passes, {
+      nomme(j) { const p = suite[j]; $('.carte-g', gen).textContent = p ? p.nom : ''; $('.carte-d', gen).textContent = p ? lieu(p) : ''; },
+      recule() { tete.classList.remove('attend'); gen.classList.add('fini'); },
+      fin() { passes.forEach((d) => d.remove()); gen.remove(); texte.hidden = false; root.classList.remove('debut'); tete.classList.remove('attend'); entre = null; GESTES.forEach((g) => window.removeEventListener(g, presse, true)); demande(); }
+    });
+    const presse = () => ici.presse(), GESTES = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+    entre = ici;
+    GESTES.forEach((g) => window.addEventListener(g, presse, { capture: true, passive: true }));
+    const ims = passes.map((d) => $('.vue', d)).concat(st.image(0));
+    Promise.race([Promise.all(ims.map((im) => im && im.decode ? im.decode().catch(() => 0) : 0).concat(document.fonts ? document.fonts.ready : 0)), new Promise((ok) => setTimeout(ok, 1500))]).then(() => { if (entre === ici) { mesureTout(); ici.part(); } });
   }
+
+  /* ---------- La crête du pied de page se lève quand on arrive en bas ---------- */
+  const crete = $('.crete');
+  if ('IntersectionObserver' in window) new IntersectionObserver((L) => { crete.classList.toggle('la', L[0].isIntersecting || L[0].boundingClientRect.top < 0); }, { rootMargin: '0px 0px -4% 0px' }).observe(pied);
+  else crete.classList.add('la');
 
   /* ---------- Départ ---------- */
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';

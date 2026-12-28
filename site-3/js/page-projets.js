@@ -2,11 +2,11 @@
    s'ouvre, les autres se resserrent. Au clic, elle prend tout l'écran et devient la première image de la fiche. */
 (function () {
   'use strict';
-  const { C, $, $$, borne, mele, part, doux, typo, bouge, etat, souris, type, signe, couverture, faits, mesures, soirs, PAGES } = window.MEROE;
+  const { C, $, $$, borne, mele, part, doux, typo, bouge, etat, souris, type, couverture, faits, mesures, soirs, PAGES } = window.MEROE;
   function page(r) {
     const n = (t) => C.projets.filter((p) => !t || p.type === t).length, lien = (id, nom) => `<a href="#projets${id ? '/' + id : ''}" data-type="${id}"${r.type === id ? ' aria-current="true"' : ''}>${nom} (${n(id)})</a>`;
     return `<section class="page projets" data-ton="page"><div class="projets-tete"><h1>Projets</h1><nav class="filtre" aria-label="Projets par type">${lien('', 'Tous')}${C.types.map((t) => lien(t.id, t.nom)).join('')}</nav></div><p class="invisible" role="status"></p>
-<ul class="strates">${C.projets.map((p, i) => `<li class="strate" data-type="${p.type}" data-i="${i}"><a href="#projet/${p.id}" data-dit="Voir le projet"><div class="fen">${couverture(p, true)}</div><div class="voile"></div><div class="ombre-bande"></div><h2 class="nom">${typo(p.nom)}</h2>${faits(p)}<p class="cote"><span>${signe(C.missions[p.mission].rangs)} ${C.missions[p.mission].nom}</span><span>${type(p.type).un}</span></p></a></li>`).join('')}</ul></section>`;
+<ul class="strates">${C.projets.map((p, i) => `<li class="strate" data-type="${p.type}" data-i="${i}"><a href="#projet/${p.id}" data-dit="Voir le projet"><div class="fen">${couverture(p, true)}</div><div class="voile"></div><div class="ombre-bande"></div><h2 class="nom">${typo(p.nom)}</h2>${faits(p)}<p class="cote"><span>${type(p.type).un}</span></p></a></li>`).join('')}</ul></section>`;
   }
   // hauteur, dans l'image entière, de ce que montre une bande fermée (voir « bande » dans contenu.js)
   const foyer = (p) => (p.couverture.bande == null ? 55 : p.couverture.bande) / 100;

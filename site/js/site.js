@@ -326,7 +326,7 @@ ${dd('Programme', p.prog)}${dd('Lieu', p.lieu + ' (' + p.dep + ')')}${dd('Surfac
 <a class="p-suite" href="#p${suiv.n}">
 <span class="p-suite-txt"><span class="mono">${X.signe(suiv.statut)}Projet suivant · ${suiv.n}</span><span class="p-suite-nom">${suiv.nom}</span><span class="mono">${suiv.lieu} (${suiv.dep}) · ${suiv.an}</span></span>
 <span class="cadre">${vue(suiv, root.dataset.suite === '1' ? 'axo' : 'basse')}</span>
-<span class="p-suite-pc mono" aria-hidden="true"><span>Continuer de défiler</span><b>0 %</b></span>
+<span class="p-suite-cue mono" aria-hidden="true">Continuer de défiler</span>
 </a>
 </div>
 </article>`;

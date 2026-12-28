@@ -23,7 +23,7 @@
   const boite = document.createElement('div'); boite.id = 'propositions';
   const page = document.createElement('style');
   page.textContent = `
-#propositions { position: fixed; z-index: 75; left: 0; top: 40%; translate: 0 -50%; }
+#propositions { position: fixed; z-index: 75; left: 0; top: var(--selecteur, 40%); translate: 0 -50%; }
 .visio:not([hidden]) ~ #propositions, .menu:not([hidden]) ~ #propositions { display: none; }
 @media (max-width: 900px), (hover: none) and (pointer: coarse) {
   #propositions { left: auto; right: 12px; top: auto; bottom: max(12px, env(safe-area-inset-bottom)); translate: none; transition: opacity .25s, visibility .25s; }

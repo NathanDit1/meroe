@@ -17,6 +17,7 @@
   const lisse = (t) => t * t * (3 - 2 * t);
   const doux = (t) => .25 * t + .75 * lisse(t);                            // ralentit aux étapes, sans s'y arrêter
   const sort = (t) => 1 - Math.pow(1 - t, 3);
+  const part = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
   const px = (n) => Math.round(n * 10) / 10 + 'px';
 
   // un trapèze posé sur le sol : centre x, sol y, demi-base b, hauteur h, pente p
@@ -64,12 +65,15 @@
     const $ = (s, c) => c.querySelector(s);
     const scene = $('.scene', el);
     const E = Array.from(el.querySelectorAll('.etape')).map((e) => ({
-      e: e, masse: $('.masse', e), salle: $('.salle', e), im: $('.salle .vue', e), texte: $('.texte', e), plaque: $('.plaque', e), clair: $('.salle .clair', e),
-      fx: +(e.dataset.fx || .5), fy: +(e.dataset.fy || .5)
+      e: e, masse: $('.masse', e), salle: $('.salle', e), im: $('.salle .vue', e), texte: $('.texte', e), plaque: $('.plaque', e),
+      lignes: Array.from(e.querySelectorAll('.texte .carte-titre i')), g: Array.from(e.querySelectorAll('.texte .carte-g span')), d: Array.from(e.querySelectorAll('.texte .carte-d span')),
+      jour: e.classList.contains('jour'), plein: +(e.dataset.plein || PLEIN),          // jour : une image claire, le menu y reste noir ; plein : sa taille une fois la porte franchie
+      fx: +(e.dataset.fx || .5), fy: +(e.dataset.fy || .5), v: null
     }));
-    const L = Object.assign({ a: .44, b: .38, c: .6, d: .27 }, o.pas || {});
-    let g = null, R = 0, largeur = 0, seg = [], total = 0, cible = 0, cur = 0, raf = 0, dernier = 0, tenu = false, fini = false, vuI = -1;
-    let m = 1, ouv = 1;                                         // l'entrée : montée de la pyramide, ouverture de sa porte
+    const L = Object.assign({ a: .42, b: .36, c: .56, d: .25 }, o.pas || {});
+    let g = null, R = 0, largeur = 0, seg = [], total = 0, cible = 0, cur = 0, raf = 0, dernier = 0, tenu = false, fini = false, vuI = -1, clairI = false;
+    let ouv = 1, ouh = 1, force = null;                         // pendant l'entrée : largeur et hauteur de la porte, et l'état imposé
+    let prox = 0, dec = 0, but = [0, 0], raf2 = 0;              // la souris devant la première porte : elle s'entrouvre, l'image se décale
 
     function mesure() {
       g = mesures(scene.clientWidth, scene.clientHeight);
@@ -84,7 +88,9 @@
       total = s;
       el.style.height = Math.round(total * R + g.H) + 'px';
       if (o.mesure) o.mesure(g, scene);
-      lit(); cur = cible; dessine();
+      E.forEach((x) => { x.v = null; });
+      if (!force) { lit(); cur = cible; }
+      dessine();
     }
     const lit = () => { cible = clamp(-el.getBoundingClientRect().top / R, 0, total); };
 
@@ -110,9 +116,23 @@
       return [g.bc * s, g.hc * s];
     }
 
+    // le titre monte de sous sa ligne ; les légendes sortent de la porte, de part et d'autre
+    function ecrit(x, v) {
+      v = clamp(v, 0, 1);
+      if (x.v === v) return;
+      x.v = v;
+      const cotes = g.cartes === 'cotes';
+      x.lignes.forEach((l, k) => { l.style.transform = 'translateY(' + ((1 - sort(part(v, k * .16, .74 + k * .16))) * 160).toFixed(1) + '%)'; });
+      [[x.g, 1], [x.d, -1]].forEach((c) => c[0].forEach((l, k) => {
+        const e = 1 - sort(part(v, .14 + k * .09, .8 + k * .09));
+        l.style.transform = cotes ? 'translateX(' + (c[1] * e * 106).toFixed(1) + '%)' : 'translateY(' + (e * 90).toFixed(1) + '%)';
+        l.style.opacity = cotes ? 1 : 1 - e;
+      }));
+    }
+
     function dessine() {
       if (!g) return;
-      const t = etat(cur), i = t.i, q = t.q, H = g.H, cx = g.W / 2;
+      const t = force || etat(cur), i = t.i, q = t.q, H = g.H, cx = g.W / 2;
       E.forEach((x, j) => {
         const proche = j === i || (j === i - 1 && q < 2) || (j === i + 1 && t.r > 0);
         x.e.classList.toggle('loin', !proche);
@@ -123,23 +143,23 @@
       if (i > 0 && q < 2) {
         const p = E[i - 1];
         p.salle.style.clipPath = 'none';
-        if (p.im) pose(p.im, g, g.W, H * 2, PLEIN + .035 * q / 2, p.fx, p.fy, 1);
+        if (p.im) pose(p.im, g, g.W, H * 2, p.plein + .035 * q / 2, p.fx, p.fy, 1);
       }
 
       // la masse
       if (q >= 2) x.masse.style.clipPath = q >= 3 ? 'polygon(0 0,0 0,0 0)' : 'none';
-      else { const f = forme(q); x.masse.style.clipPath = trapeze(cx, H + (1 - m) * f[1], f[0], f[1], PENTE); }
-      if (x.texte) x.texte.style.opacity = i === 0 && o.debut === 1 ? clamp((q - 1.25) / .4, 0, 1) : clamp((q - 1.04) / .3, 0, 1);
+      else { const f = forme(q); x.masse.style.clipPath = trapeze(cx, H, f[0], f[1], PENTE); }
+      if (x.texte) ecrit(x, force ? 0 : i === 0 && o.debut === 1 ? (q - 1.3) / .62 : (q - 1.08) / .7);
       if (x.plaque) { x.plaque.style.opacity = clamp(1 - q / .28, 0, 1); x.plaque.style.transform = 'none'; x.plaque.classList.toggle('muet', q > .2); }
 
       // la porte, et l'image derrière elle
       const p = ouverture(q), e = q > 2 ? 1 - Math.pow(1 - lisse(q - 2), 2) : 0;
-      x.salle.style.clipPath = q >= 3 ? 'none' : trapeze(cx, H, p[0] * ouv, p[1], JAMBAGE / (ouv || 1));
+      const pres = prox * clamp(2 - q, 0, 1), lg = ouv * (1 + .34 * pres), lh = ouh * (1 + .2 * pres);
+      x.salle.style.clipPath = q >= 3 ? 'none' : lg * lh <= 0 ? 'polygon(0 0,0 0,0 0)' : trapeze(cx, H, p[0] * lg, p[1] * lh, JAMBAGE * lh / lg);
       if (x.im && p[0]) {
-        const k = q <= 1 ? g.ky : q < 2 ? lmix(g.ky, g.kc, doux(q - 1)) : PLEIN * Math.pow(g.kc / PLEIN, Math.pow(1 - lisse(q - 2), 3));
-        pose(x.im, g, p[0], p[1], k, x.fx, x.fy, e);
+        const k = (q <= 1 ? g.ky : q < 2 ? lmix(g.ky, g.kc, doux(q - 1)) : x.plein * Math.pow(g.kc / x.plein, Math.pow(1 - lisse(q - 2), 3))) * (1 + .34 * pres);
+        pose(x.im, g, p[0] * Math.max(1, lg), p[1] * Math.max(1, lh), k, x.fx + dec * .16 * pres, x.fy, e);
       }
-      if (x.clair) x.clair.style.opacity = clamp((q - 2.5) / .42, 0, 1);
 
       // la plaque suivante se lève devant l'image entière
       const n = E[i + 1];
@@ -147,15 +167,15 @@
         const bas = (1 - sort(t.r)) * g.ph;
         n.masse.style.clipPath = trapeze(cx, H + bas, g.pa + g.ph / PENTE, g.ph, PENTE);
         n.salle.style.clipPath = 'polygon(0 0,0 0,0 0)';
-        if (n.texte) n.texte.style.opacity = 0;
+        if (n.texte) ecrit(n, 0);
         if (n.plaque) { n.plaque.style.opacity = 1; n.plaque.style.transform = 'translateY(' + px(bas) + ')'; n.plaque.classList.toggle('muet', t.r < .5); }
       }
 
       // tant que seules des formes noires ou blanches passent sous le menu, il s'inverse le long de leurs arêtes
       const seuil = i === 0 && o.debut === 1;
-      if (o.ton) o.ton(seuil && q < 1.6 ? 'noir' : !x.im && q > 2.8 ? 'noir' : i === 0 && !seuil && q < 1.9 ? '' : 'blanc', seuil && q < 1.95 || !x.im && q >= 2);
-      if (o.suit) o.suit(i, q);
-      vuI = q > 2.9 ? i : -1;
+      if (o.ton) o.ton(seuil && q < 1.6 ? 'noir' : x.jour && q > 2.8 ? 'noir' : i === 0 && !seuil && q < 1.9 ? '' : 'blanc', seuil && q < 1.95 || x.jour && q >= 2);
+      if (o.suit) o.suit(q < 1 ? (i ? 1 - q : 0) : q < 2 ? 0 : lisse(q - 2));       // de combien la porte est ouverte : le logo du menu l'imite
+      vuI = q > 2.9 ? i : -1; clairI = x.jour && q > 2.6;
       if (o.fin && !fini && i === E.length - 1 && q >= 2.995 && !tenu) { fini = true; o.fin(); }
     }
 
@@ -167,6 +187,17 @@
       if (Math.abs(cible - cur) < .0006) cur = cible;
       dessine();
       if (cur !== cible) { dernier = now; raf = requestAnimationFrame(pas); } else dernier = 0;
+    }
+
+    // la porte suit la souris, avec un temps de retard
+    function approche() {
+      raf2 = 0;
+      if (tenu && !force || !el.isConnected) return;
+      prox += (but[1] - prox) * .1; dec += (but[0] - dec) * .1;
+      const loin = Math.abs(but[1] - prox) + Math.abs(but[0] - dec) * prox;
+      if (loin < .003) prox = but[1];
+      if (cur < 1) dessine();
+      if (loin >= .003) raf2 = requestAnimationFrame(approche);
     }
 
     const ici = {
@@ -186,40 +217,79 @@
         requestAnimationFrame(anime);
       },
       lache() { tenu = false; },
-      voile(v) { m = ouv = v ? 0 : 1; dessine(); },
-      // l'entrée du site : la pyramide sort du sol, puis sa porte s'ouvre
-      entree(suite) {
-        m = 0; ouv = 0; dessine();
-        let t0 = 0; const T = 1650;
-        const anime = (now) => {
-          t0 = t0 || now; const v = now - t0;
-          m = 1 - Math.pow(1 - clamp(v / 1150, 0, 1), 4); ouv = sort(clamp((v - 850) / 750, 0, 1));
+      // la souris sur la première porte ; nx : de -1 à 1, pr : de 0 à 1
+      vise(nx, pr) { but = [nx, cur < .4 && !force ? pr : 0]; if (!raf2) raf2 = requestAnimationFrame(approche); },
+      /* L'entrée du site. Dans le noir, une fente de lumière : c'est la porte. Elle s'ouvre ; les projets s'y succèdent, chacun par une
+         porte ouverte dans l'image du précédent ; puis on recule, et le noir était la pyramide.
+         passes : les images qui passent avant celle de la scène ; h.nomme(j), h.recule(), h.fin() : ce que la page fait en même temps */
+      entree(passes, h) {
+        const x = E[0], P = passes.map((e) => ({ e: e, im: e.querySelector('.vue'), fx: +e.dataset.fx, fy: +e.dataset.fy })), n = P.length;
+        const DEB = 100, S = (j) => DEB + 930 + (j - 1) * 410, OUVRE = 500, REC = S(n) + OUVRE + 70, FIN = REC + 1150, lettres = Array.from(x.masse.querySelectorAll('.nom b'));
+        const expo = (t) => t >= 1 ? 1 : 1 - Math.pow(2, -10 * t), io = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(2 - 2 * t, 3) / 2;
+        let v = 0, avant = 0, vite = 1, vu = -1, recule = false, stop = false;
+        if (raf) cancelAnimationFrame(raf);
+        raf = 0; tenu = true;
+        P[0].e.style.background = '#fff';                         // la fente est une lumière ; l'image y vient ensuite
+        function trace() {
+          const cx = g.W / 2;
+          P.forEach((p, j) => {
+            const e = sort(part(v, S(j), S(j) + OUVRE)), u = j ? e : lmix(.016, 1, lisse(part(v, DEB + 320, DEB + 940))), w = j ? e : expo(part(v, DEB, DEB + 620));
+            p.e.style.clipPath = recule || u * w <= 0 ? 'polygon(0 0,0 0,0 0)' : trapeze(cx, g.H, g.bc * u, g.hc * w, JAMBAGE * w / u);
+            pose(p.im, g, g.bc, g.hc, g.kc * (1.34 - .3 * part(v, j ? S(j) : DEB, S(j + 1) + OUVRE)), p.fx, p.fy, 0);
+            if (!j) p.im.style.opacity = lisse(part(v, DEB + 420, DEB + 940));
+          });
+          lettres.forEach((l, k) => { const e = 1 - expo(part(v, DEB + 180 + k * 85, DEB + 1180 + k * 85)); l.style.transform = e ? 'translateY(' + (e * .86).toFixed(4) + 'em)' : ''; });
+          ouv = ouh = sort(part(v, S(n), S(n) + OUVRE));
+          force = { i: 0, q: 2 - io(part(v, REC, FIN)), r: 0 };
           dessine();
-          if (v < T) requestAnimationFrame(anime); else { m = 1; ouv = 1; dessine(); if (suite) suite(); }
+          let j = -1;
+          while (j < n && v >= (j < 0 ? DEB + 420 : S(j + 1) + 60)) j++;
+          if (j !== vu) { vu = j; h.nomme(j); }
+          if (!recule && v >= REC) { recule = true; h.recule(); }
+        }
+        const fin = () => { force = null; ouv = ouh = 1; tenu = false; stop = true; lettres.forEach((l) => { l.style.transform = ''; }); h.fin(); lit(); dessine(); if (cur !== cible && !raf) raf = requestAnimationFrame(pas); };
+        const anime = (now) => {
+          if (stop || !el.isConnected) return;
+          v += (avant ? Math.min(50, now - avant) : 0) * vite; avant = now;
+          if (v >= FIN) { fin(); return; }
+          trace(); requestAnimationFrame(anime);
         };
-        requestAnimationFrame(anime);
+        trace();
+        return { part() { requestAnimationFrame(anime); }, presse() { vite = 5; }, coupe() { if (!stop) fin(); } };
       },
       image: (i) => E[i] && E[i].im,
       entiere: () => vuI,
+      claire: () => clairI,
       quitte() { if (raf) cancelAnimationFrame(raf); raf = 0; tenu = true; }
     };
     return ici;
   }
 
   /* ---------- Changer de page : la nouvelle page est derrière une porte, et la porte s'ouvre ----------
-     page : la nouvelle page, posée par-dessus l'ancienne ; o.depuis : {x, y, b, h} la porte de départ ;
-     o.masse : l'élément noir qui grandit devant (facultatif) ; o.im et o.cadre : l'image de la nouvelle page et la place qu'elle quitte */
+     page : la nouvelle page, posée par-dessus l'ancienne ; o.depuis : {x, y, b, h} la porte de départ (une vignette cliquée) ;
+     o.signe : {x, y, b, h} le logo du menu : il quitte son coin, grandit jusqu'à couvrir l'écran (o.masse, l'élément noir) et c'est sa porte qui s'ouvre ;
+     o.im et o.cadre : l'image de la nouvelle page et la place qu'elle quitte */
   function franchit(page, o, suite) {
     const W = window.innerWidth, H = page.clientHeight || window.innerHeight, g = mesures(W, H);
-    const d = o.depuis || { x: W / 2, y: H, b: g.by * .25, h: g.hy * .25 }, B = g.bc * g.sd, HH = g.hc * g.sd;
+    const s = o.signe, d = o.depuis || { x: W / 2, y: H, b: g.by * .25, h: g.hy * .25 }, B = g.bc * g.sd, HH = g.hc * g.sd;
     let k0 = 1, x0 = 0, y0 = 0;
     if (o.im && o.cadre) { const n = cadre(o.im); k0 = o.cadre.w / n.w; x0 = o.cadre.x - k0 * n.x; y0 = o.cadre.y - k0 * n.y; o.im.style.transformOrigin = '0 0'; }
-    const T = o.duree || (o.masse ? 1050 : 950), retard = o.masse ? 220 : 0; let t0 = 0;
+    const T = o.duree || (s ? 1280 : 950);
+    let t0 = 0, couvert = !s;
     function trace(v) {
-      const e = lisse(clamp((v - retard) / (T - retard), 0, 1)), a = 1 - Math.pow(1 - e, 2.2);
-      const cx = mix(d.x, W / 2, a), y = mix(d.y, H, a), b = lmix(Math.max(1, d.b), B, e), h = lmix(Math.max(1, d.h), HH, e);
+      let cx, y, b, h, e, a;
+      if (s) {
+        const em = lisse(part(v, 0, T * .68)), mb = lmix(s.b, g.yb * g.sm * 1.05, em), mh = lmix(s.h, g.yh * g.sm * 1.05, em);
+        a = 1 - Math.pow(1 - em, 2.6); e = lisse(part(v, T * .3, T));
+        cx = mix(s.x, W / 2, a); y = mix(s.y, H, a);
+        o.masse.style.clipPath = em >= 1 ? 'none' : trapeze(cx, y, mb, mh, PENTE);
+        if (!couvert && em > .9) { couvert = true; if (o.couvre) o.couvre(); }      // le noir est passé sous le menu
+        b = lmix(mb * .29, B, e); h = lmix(mh * .342, HH, e);                       // la porte du logo, puis de plus en plus grande
+      } else {
+        e = lisse(clamp(v / T, 0, 1)); a = 1 - Math.pow(1 - e, 2.2);
+        cx = mix(d.x, W / 2, a); y = mix(d.y, H, a); b = lmix(Math.max(1, d.b), B, e); h = lmix(Math.max(1, d.h), HH, e);
+      }
       page.style.clipPath = trapeze(cx, y, b, h, JAMBAGE);
-      if (o.masse) { const s = lisse(clamp(v / (T * .66), 0, 1)), u = lmix(.12, g.sm * 1.02, s); o.masse.style.clipPath = trapeze(W / 2, H, g.yb * u, g.yh * u, PENTE); }
       if (o.im && o.cadre) {
         // l'image couvre toujours ce que la porte laisse voir
         const vx0 = Math.max(0, cx - b), vx1 = Math.min(W, cx + b), vy0 = Math.max(0, y - h), vy1 = Math.min(H, y);

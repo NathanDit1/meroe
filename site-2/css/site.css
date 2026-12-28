@@ -69,8 +69,14 @@ main:focus-visible { outline: 0; }
 /* le logo : la pyramide et sa porte, le dessin de l'accueil en petit. Le nom le rejoint quand le grand MEROE a quitté l'écran. */
 .enseigne { display: flex; align-items: center; gap: .46em; padding: 8px 0; font-weight: 600; font-size: 24px; line-height: 1.3; letter-spacing: -.012em; }
 .enseigne svg { flex: none; width: auto; height: 1.2em; fill: currentColor; }
-.enseigne path { transition: d .5s var(--elan); }
-@media (hover: hover) { .enseigne:hover path { d: path('M0 24L8 0L12 0L20 24ZM4.6 24L15.4 24L13.8 11.4L6.2 11.4Z'); } }   /* la porte s'ouvre ; un navigateur qui ne sait pas la dessine immobile */
+.enseigne path { transition: d .16s linear; }
+@media (hover: hover) { .enseigne:hover path { transition: d .5s var(--elan); d: path('M0 24L8 0L12 0L20 24ZM3.9 24L16.1 24L14.3 9.4L5.7 9.4Z'); } }   /* la porte s'ouvre ; un navigateur qui ne sait pas la dessine immobile */
+/* pendant l'entrée, le menu attend ; pendant un changement de page, le logo a quitté sa place */
+.tete.attend { opacity: 0; }
+.tete:not(.attend) { transition: color .22s linear, transform .45s var(--elan), opacity .7s; }
+.enseigne svg { transition: opacity .3s; }
+.tete.part .enseigne svg { opacity: 0; transition: none; }
+.tete.part::before { opacity: 0; }
 .enseigne span { transition: opacity .35s, translate .55s var(--elan); }
 .tete.sans-nom .enseigne span { opacity: 0; translate: -.35em 0; }
 .tete.sans-nom .enseigne:focus-visible span { opacity: 1; translate: none; }
@@ -88,18 +94,23 @@ main:focus-visible { outline: 0; }
 /* ---------- La suite de portes ---------- */
 .enfilade { position: relative; }
 .scene { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; container-type: size; background: var(--blanc); }
-.fond, .etape, .etape .masse, .etape .salle { position: absolute; inset: 0; }
+.fond, .etape, .etape .masse, .etape .salle, .passe, .generique { position: absolute; inset: 0; }
 .etape { pointer-events: none; }
 .etape.loin { clip-path: polygon(0 0, 0 0, 0 0); }
 .etape:not(.loin) .vue { will-change: transform; }
 .etape .masse { background: var(--noir); color: var(--blanc); clip-path: polygon(0 0, 0 0, 0 0); pointer-events: auto; }
 .etape .salle { display: block; clip-path: polygon(0 0, 0 0, 0 0); overflow: hidden; pointer-events: auto; background: var(--noir); outline-offset: -8px; }
-.etape .salle .vue { transform-origin: 0 0; }
+.etape .salle .vue, .passe .vue { transform-origin: 0 0; }
+.passe { clip-path: polygon(0 0, 0 0, 0 0); overflow: hidden; background: var(--noir); }
 /* un voile en haut des photos, pour que le menu reste lisible */
-.etape .salle:not(.blanche)::after, .une::after { content: ''; position: absolute; inset: 0 0 auto; height: 150px; background: linear-gradient(rgb(0 0 0 / .62), rgb(0 0 0 / 0)); pointer-events: none; }
+.etape .salle:not(.brume)::after, .une::after { content: ''; position: absolute; inset: 0 0 auto; height: 150px; background: linear-gradient(rgb(0 0 0 / .62), rgb(0 0 0 / 0)); pointer-events: none; }
 
 .nom { position: absolute; left: 0; right: 0; top: var(--nom-y, 20%); height: calc(var(--nom-t, 20vw) * .76); display: flex; justify-content: center; align-items: flex-end; font-weight: 300; font-size: var(--nom-t, 20vw); line-height: 0; letter-spacing: -.02em; white-space: nowrap; user-select: none; }
 .nom::after { content: ''; }
+.nom b { display: inline-block; font-weight: inherit; }
+.debut .etape .nom { clip-path: inset(.34em 0 -.385em); }      /* la hauteur des capitales : elles montent de sous leur ligne */
+.generique { transition: opacity .25s; }
+.generique.fini { opacity: 0; }
 .bas-g, .bas-d { position: absolute; bottom: 4.2cqh; font-size: 17px; }
 .bas-g { right: calc(50% + 36cqh + 1.6cqw); text-align: right; }
 .bas-d { left: calc(50% + 36cqh + 1.6cqw); }
@@ -113,6 +124,10 @@ main:focus-visible { outline: 0; }
 .carte-titre { font-weight: 300; font-size: min(8.8cqw, 16cqh); line-height: .99; letter-spacing: -.045em; text-align: center; }
 .etape .carte-titre { position: absolute; inset: var(--tete) 0 47cqh; display: grid; place-content: center; }
 .carte-titre span { display: block; white-space: nowrap; }
+/* une ligne monte de sous son bord ; la marge laisse passer les accents et les jambages */
+:is(.carte-titre, .f-m h2) span:has(> i) { display: block; clip-path: inset(-.24em -.2em -.2em); }
+:is(.carte-titre, .f-m h2) i { display: block; font-style: normal; }
+.enfilade .carte-g, .enfilade .carte-d { overflow: hidden; }
 .carte-g, .carte-d { position: absolute; bottom: 4.2cqh; line-height: 1.5; text-wrap: balance; }
 .carte-g span, .carte-d span { display: block; }
 .carte-g { left: var(--marge); right: calc(50% + 16cqh + 2.6cqw); text-align: right; }
@@ -126,22 +141,43 @@ main:focus-visible { outline: 0; }
 .plaque a:hover { text-decoration-thickness: 2px; }
 .plaque.muet { pointer-events: none; }
 
-.salle.blanche { background: var(--blanc); color: var(--noir); cursor: auto; }
-.clair { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 34px; padding: 0 max(var(--marge), 13cqw); text-align: center; }
-.clair .grand { font-size: clamp(27px, 3.9cqw, 66px); line-height: 1.17; letter-spacing: -.032em; }
-
-/* ---------- La forme, relevée sur la photographie ---------- */
-.forme { position: relative; height: 290vh; }
+/* ---------- De Méroé au chantier : la forme se prend sur la photo, puis le logo joue les trois métiers ---------- */
+.forme { position: relative; z-index: 1; }
 .f-scene { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; background: var(--blanc); }
-.f-photo, .f-masse, .f-porte { position: absolute; inset: 0; }
-.f-photo .vue { object-position: 100% 62%; }
-.f-photo::after { content: ''; position: absolute; inset: 0 0 34%; background: linear-gradient(#fff 12%, rgb(255 255 255 / .86) 46%, rgb(255 255 255 / 0)); }
-.f-masse { background: var(--noir); }
-.f-porte { background: var(--blanc); }
-.f-textes { position: absolute; inset: calc(var(--tete) + 3vh) 0 auto; display: grid; justify-items: center; text-align: center; padding: 0 var(--marge); }
-.f-textes > p { grid-area: 1 / 1; max-width: 25em; }
-.f-textes .t2 { max-width: 21em; }
-.f-credit { position: absolute; right: var(--marge); bottom: 0; padding: 9px 28px 8px; font-size: 14px; line-height: 1.4; background: var(--noir); color: var(--blanc); clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 100%, 0 100%); }
+.f-photo, .f-dessin, .f-chantier { position: absolute; inset: 0; width: 100%; height: 100%; }
+.meroe .vue { object-position: 100% 62%; }
+.brume::after { content: ''; position: absolute; inset: 0 0 34%; background: linear-gradient(#fff 12%, rgb(255 255 255 / .86) 46%, rgb(255 255 255 / 0)); pointer-events: none; }
+.f-chantier { display: block; overflow: hidden; clip-path: polygon(0 0, 0 0, 0 0); outline-offset: -8px; }
+.f-chantier.ferme { pointer-events: none; }
+.f-chantier .vue { transform-origin: 0 0; will-change: transform; object-position: 46% 100%; }
+.forme .f-scene.attend { opacity: 0; pointer-events: none; }
+.forme .f-scene.attend * { pointer-events: none; }
+.f-textes { position: absolute; z-index: 1; inset: calc(var(--tete) + 3vh) 0 auto; display: grid; justify-items: center; text-align: center; padding: 0 var(--marge); pointer-events: none; }
+.f-textes > * { grid-area: 1 / 1; }
+.f-textes > p { max-width: 25em; }
+.f-m { display: grid; align-content: start; justify-items: center; gap: clamp(12px, 2vh, 20px); }
+.f-m h2 { font-weight: 300; font-size: clamp(40px, 5.6vw, 96px); line-height: 1.02; letter-spacing: -.045em; }
+.f-m p { max-width: 27em; font-size: clamp(18px, 1.5vw, 24px); line-height: 1.5; text-wrap: balance; }
+.f-m .lien { display: inline-block; margin-top: .5em; }
+.forme .f-textes > p, .forme .f-m p { opacity: 0; transform: translateY(26px); transition: opacity .3s, transform .5s var(--elan); }
+.forme .f-m i { transform: translateY(165%); transition: transform .5s var(--elan); }
+.forme .f-textes > p.vu, .forme .f-m.vu p { transform: translateY(-26px); }
+.forme .f-m.vu i { transform: translateY(-165%); }
+.forme .f-textes > p.la, .forme .f-m.la p { opacity: 1; transform: none; transition: opacity .5s .12s, transform .9s .08s var(--elan); }
+.forme .f-m.la i { transform: none; transition: transform .9s var(--elan); }
+.forme .f-m.la a { pointer-events: auto; }
+/* le chantier : le nom d'un côté du bâtiment, le texte de l'autre ; sur un écran en hauteur, tout passe au-dessus */
+.t3 { position: absolute; z-index: 1; inset: calc(var(--tete) + 3vh) var(--marge) auto; text-align: center; pointer-events: none; }
+.t3 h2 span:has(> i) { display: inline-block; }
+@media (min-aspect-ratio: 5/4) and (min-width: 900px) {
+  .t3 { inset: auto var(--marge) 5.4vh; grid-template-columns: 1fr 1fr; gap: 0 46vw; align-items: end; justify-items: end; text-align: right; }
+  .t3 h2 { font-size: clamp(40px, 4.9vw, 88px); }
+  .t3 h2 span:has(> i) { display: block; }
+  .t3 p { justify-self: start; max-width: 15em; text-align: left; text-wrap: pretty; }
+  .f-chantier.brume::after { display: none; }
+  .f-chantier .vue { object-position: 46% 30%; }
+}
+.f-credit { position: absolute; z-index: 1; right: var(--marge); bottom: 0; padding: 9px 28px 8px; font-size: 14px; line-height: 1.4; background: var(--noir); color: var(--blanc); clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 100%, 0 100%); }
 
 /* ---------- Lignes : journal, équipe ---------- */
 .lignes { margin-top: clamp(28px, 4vw, 60px); }
@@ -168,6 +204,8 @@ a.ligne:focus-visible { background: var(--noir); color: var(--blanc); outline-of
 .baie-nom { margin-top: 24px; font-size: clamp(19px, 1.65vw, 25px); font-weight: 400; line-height: 1.25; letter-spacing: -.015em; text-wrap: balance; transition: font-weight .25s; }
 .baie-lieu { margin-top: 6px; font-size: 16px; line-height: 1.5; color: var(--pierre); text-wrap: balance; }
 .facade.trois .baie-lieu { max-width: 25em; }
+.metiers canvas { display: block; width: 100%; height: var(--ho); }
+.claire .baie-lieu { color: var(--gris); }
 @media (hover: hover) {
   a.baie:hover .ouv { width: 100%; }
   .facade:has(a.baie:hover) a.baie:not(:hover) .ouv { width: 54%; }
@@ -243,8 +281,12 @@ figcaption { margin-top: 16px; text-align: center; font-size: 16px; color: var(-
 .c-corps h2 { font-size: 27px; font-weight: 300; line-height: 1.2; letter-spacing: -.022em; margin-bottom: 8px; }
 
 /* ---------- Pied de page : la crête de la nécropole ---------- */
-.pied { position: relative; background: var(--noir); color: var(--blanc); margin-top: 210px; }
-.crete { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: 190px; }
+.pied { position: relative; z-index: 2; background: var(--noir); color: var(--blanc); margin-top: 210px; }
+.crete { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: 190px; overflow: hidden; pointer-events: none; }
+html:not(.calme) .crete path { transform: translateY(192px); transition: transform .3s; }
+html:not(.calme) .crete.la path { transform: none; transition: transform 1.1s var(--elan) calc(var(--i) * 55ms), d .5s var(--elan); }
+@media (hover: hover) { .pied:has(.pied-appel a:hover) .crete path:nth-child(8) { d: path('M936 190L994.0 6H1006.0L1064 190ZM966 190L976 104H1024L1034 190Z'); } }
+.sur-accueil .pied { margin-top: 0; }                    /* sur l'accueil, la crête se dresse devant le chantier */
 .pied-corps { display: grid; justify-items: center; gap: 46px; padding: 11vh var(--marge) 34px; text-align: center; }
 .pied-appel { font-weight: 300; font-size: clamp(38px, 6.4vw, 108px); line-height: 1.04; letter-spacing: -.045em; }
 .pied nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 34px; }
@@ -257,16 +299,29 @@ figcaption { margin-top: 16px; text-align: center; font-size: 16px; color: var(-
 #pages { position: relative; }
 main { position: relative; background: var(--blanc); }
 main.arrive { position: fixed; inset: 0; z-index: 50; overflow: hidden; }
+/* le titre monte, les portes s'ouvrent l'une après l'autre */
+main.entre .titre-page { animation: titre 1s .5s var(--elan) both; }
+main.entre .facade-sec:first-child .ouv, main.entre .c-porte { animation: porte 1s var(--elan) both; animation-delay: calc(.56s + var(--n, 0) * .11s); }
+main.entre .baie:nth-child(2) { --n: 1; }
+main.entre .baie:nth-child(3) { --n: 2; }
+main.entre .baie:nth-child(4) { --n: 3; }
+main.entre .facade-sec:first-child :is(.baie-nom, .baie-lieu), main.entre .c-corps { animation: parait .6s both; animation-delay: calc(.95s + var(--n, 0) * .11s); }
+main.entre .credo .tres-grand, main.entre .page .lignes { animation: titre 1s .55s var(--elan) both; }
+@keyframes titre { from { transform: translateY(.8em); clip-path: inset(-.2em 0 100%); } to { transform: none; clip-path: inset(-.2em 0 -.3em); } }
+@keyframes porte { from { clip-path: polygon(49% 78%, 51% 78%, 52% 100%, 48% 100%); } }
 .noir { position: fixed; inset: 0; z-index: 49; background: var(--noir); }
 
 /* ---------- Téléphones ----------
-   Safari prolonge sous ses barres la couleur d'un élément fixe collé au bord : deux liserés noirs, posés seulement
-   quand l'écran est noir en haut (.nuit) ou quand une pyramide est posée en bas (.au-sol) */
+   Safari prolonge sous ses barres la couleur d'un élément fixe collé au bord, et la relit seulement quand il apparaît :
+   des liserés noirs quand l'écran est noir en haut (.nuit) ou en bas (.au-sol), un blanc le reste du temps, en bas */
 .ciel, .sol { position: fixed; z-index: 61; left: 0; right: 0; height: 6px; background: var(--noir); pointer-events: none; display: none; }
 .ciel { top: 0; }
 .sol { bottom: 0; }
-@media (hover: none) and (pointer: coarse) {
-  .nuit .ciel, .au-sol .sol, .menu-ouvert .ciel, .menu-ouvert .sol { display: block; }
+.sol.jour { background: var(--blanc); }
+@supports (-webkit-touch-callout: none) {
+  @media (hover: none) and (pointer: coarse) {
+    .nuit .ciel, .au-sol .sol:not(.jour), .menu-ouvert .ciel, .menu-ouvert .sol:not(.jour), html:not(.au-sol, .menu-ouvert) .sol.jour { display: block; }
+  }
 }
 
 /* ---------- Étiquette du curseur : une petite porte ---------- */
@@ -286,8 +341,8 @@ main.arrive { position: fixed; inset: 0; z-index: 50; overflow: hidden; }
 .fixe-carte .carte-d { grid-area: 2 / 3; }
 .fixe-carte .ouv { grid-area: 2 / 2; --ho: 44vh; width: 31vh; }
 .fixe-photo { display: block; height: 92vh; }
-.fixe-manifeste { display: grid; justify-items: center; gap: 34px; text-align: center; padding: 20vh max(var(--marge), 13vw); }
-.calme .forme { height: auto; }
+.chantier-fixe { display: grid; justify-items: center; gap: 22px; padding-top: 8vh; text-align: center; }
+.chantier-fixe .fixe-photo { width: 100%; margin-top: 4vh; }
 .calme .credo { height: auto; }
 .calme .credo-scene, .calme .f-scene, .calme .une { position: relative; }
 .calme .mot { color: var(--noir); }
@@ -306,7 +361,8 @@ main.arrive { position: fixed; inset: 0; z-index: 50; overflow: hidden; }
   .plaque { height: 92px; }
   .plaque span { font-size: 17px; }
   .bas-g, .bas-d { font-size: 16px; }
-  .clair { padding: 0 var(--marge); }
+  .f-m h2 { font-size: min(10.6vw, 60px); }
+  .f-m p { font-size: 18px; line-height: 1.45; }
   .ligne { grid-template-columns: 1fr; gap: 4px; text-align: center; padding-block: 24px; }
   .ligne .l-cat { text-align: center; }
   .ligne .l-cat, .ligne .l-date { font-size: 15px; color: var(--gris); }
@@ -335,6 +391,7 @@ main.arrive { position: fixed; inset: 0; z-index: 50; overflow: hidden; }
   .c-corps { grid-template-columns: 1fr; gap: 26px; text-align: center; }
   .c-porte { --hp: 560px; width: 100vw; }
   .pied { margin-top: 130px; }
+  .pied-corps { padding-bottom: 88px; }              /* la place du sélecteur de propositions, posé en bas à droite */
   .crete { height: 120px; }
   .f-credit { left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: 88vw; text-align: center; text-wrap: balance; }
   .fixe-carte { grid-template-columns: 1fr; justify-items: center; }

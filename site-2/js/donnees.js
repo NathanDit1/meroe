@@ -196,5 +196,14 @@
     }
   };
 
-  G.MEROE = { projets: projets, actus: actus, meroe: meroe, photos: photos, choix: ['018', '031', '021', '026'] };
+  /* Les trois métiers de l'agence. court : sur l'accueil, sous le logo qui le joue ; long : sur la page Agence. */
+  const metiers = [
+    { nom: 'Architecture', court: 'Nous cherchons la bonne forme avec vous, puis nous la dessinons.', long: 'Vous nous dites comment vous voulez vivre ou travailler. Nous dessinons le projet et préparons le permis.', reste: '[Prestations du pôle architecture]' },
+    { nom: 'Ingénierie', court: 'Nous calculons ce qui la fait tenir debout.', long: 'Un beau dessin doit pouvoir se construire. Nous étudions ce qui ne se verra plus une fois le chantier fini.', reste: '[Prestations du pôle ingénierie : structure, thermique, réseaux ?]' },
+    { nom: 'Maîtrise d’œuvre', court: 'Nous suivons le chantier, de la première pierre à la remise des clés.', long: 'C’est la conduite du chantier. Nous organisons les travaux et suivons les entreprises jusqu’à la fin.', reste: '[Prestations du pôle maîtrise d’œuvre]' }
+  ];
+  // le chantier sur lequel s'ouvre la porte du logo, à la fin de l'accueil : un projet et une de ses photos
+  const chantier = { p: '026', ph: 'pres', phrase: 'En chantier à Givors. Le troisième plot sera livré en 2027.' };
+
+  G.MEROE = { projets: projets, actus: actus, meroe: meroe, photos: photos, metiers: metiers, chantier: chantier, choix: ['018', '031', '021', '026'] };
 })(window);

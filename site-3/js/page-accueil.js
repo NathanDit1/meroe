@@ -1,19 +1,19 @@
-/* page-accueil.js : le hero (la maison qui se construit), un projet par écran, puis la table des maquettes. */
+/* page-accueil.js : le hero (la maison qui se construit), un projet par écran, puis les trois métiers (metiers.js). */
 (function () {
   'use strict';
-  const { C, $, $$, part, mele, doux, cale, lu, garde, typo, attr, souris, etat, bouge, ZOOM, CAP, LIGNE, image, legende, tend, batis, cadreMaison, soirs, enRangs, mesureRangs, poseRangs, glisse, deroule, enMarche, PAGES, table } = window.MEROE, A = C.agence;
+  const { C, $, $$, part, mele, doux, cale, lu, garde, typo, attr, souris, etat, bouge, ZOOM, CAP, LIGNE, image, legende, tend, batis, cadreMaison, soirs, enRangs, mesureRangs, poseRangs, glisse, enMarche, PAGES, metiers } = window.MEROE, A = C.agence;
   function page() {
     const P = C.projets, calme = !bouge();
     const mots = `<h1 class="mots">${C.poles.map((p, k) => `<span class="mot" data-k="${k}"><span>${p.nom}</span></span> `).join('')}</h1>`;
-    const phrase = `<div class="phrase"><p>${typo(A.phrase)}</p>${calme ? '' : '<button class="lien montre" type="button">Voir la maison se construire</button>'}</div>`;
+    const phrase = `<div class="phrase"><p>${typo(A.phrase)}</p></div>`;
     const scene = `<div class="camera">${mots}<div class="volumes"></div>${calme ? '' : `<img class="soir ombre" alt=""><img class="soir lumiere" alt="${attr(P[0].couverture.alt)}">`}</div>${phrase}`;
-    if (calme) return `<section class="cadre plan-fixe" data-ton="noir" style="position:relative;height:100svh"><div class="plan maison">${scene}</div></section>${P.map((p, i) => `<section class="couverture" data-ton="blanc">${p.scene ? '<div class="camera"><img class="soir" style="opacity:1" alt="' + attr(p.couverture.alt) + '"></div>' : image(p.couverture)}<div class="voile"></div>${legende(p, i, 'h2', true)}</section>`).join('')}${table.html(true)}`;
-    return `<section class="defile"><div class="cadre"><div class="plan maison">${scene}</div>${P.slice(1).map((p) => `<div class="plan photo" style="visibility:hidden">${enRangs(image(p.couverture))}</div>`).join('')}<div class="voile"></div>${P.map((p, i) => legende(p, i, 'h2', true)).join('')}<div class="sommaire" role="group" aria-label="Projets">${P.map((p, i) => `<button type="button" data-i="${i}">${typo(p.nom)}</button>`).join('')}</div></div></section>${table.html(true)}`;
+    if (calme) return `<section class="cadre plan-fixe" data-ton="noir" style="position:relative;height:100svh"><div class="plan maison">${scene}</div></section>${P.map((p, i) => `<section class="couverture" data-ton="blanc">${p.scene ? '<div class="camera"><img class="soir" style="opacity:1" alt="' + attr(p.couverture.alt) + '"></div>' : image(p.couverture)}<div class="voile"></div>${legende(p, i, 'h2', true)}</section>`).join('')}${metiers.html()}`;
+    return `<section class="defile"><div class="cadre"><div class="plan maison">${scene}</div>${P.slice(1).map((p) => `<div class="plan photo" style="visibility:hidden">${enRangs(image(p.couverture))}</div>`).join('')}<div class="voile"></div>${P.map((p, i) => legende(p, i, 'h2', true)).join('')}</div></section>${metiers.html()}`;
   }
   function vie(vue, r, aller) {
-    const calme = !bouge(), sec = $('.defile', vue), cadre = $('.cadre', vue), maison = batis($('.volumes', vue)), cam = $('.camera', cadre), mots = $$('.mot', vue), phrase = $('.phrase', vue), T = table.vie($('.table', vue), true);
-    const photos = $$('.plan.photo', vue), voile = $('.voile', cadre), leg = $$('.legende', cadre), som = $('.sommaire', cadre), bs = som ? $$('button', som) : [];
-    const DEPART = 2.3, PAS = 1.2, DUREE = .92; let K, V, haut, courant = -2, zoom = ZOOM, entree = calme || lu('meroe3-entree') === '1' ? 1 : 0, debut = 0, images = calme;
+    const calme = !bouge(), sec = $('.defile', vue), cadre = $('.cadre', vue), maison = batis($('.volumes', vue)), cam = $('.camera', cadre), mots = $$('.mot', vue), phrase = $('.phrase', vue), T = metiers.vie($('.metiers', vue));
+    const photos = $$('.plan.photo', vue), voile = $('.voile', cadre), leg = $$('.legende', cadre);
+    const DEPART = 2.2, PAS = 1.12, DUREE = .86; let K, V, haut, courant = -2, zoom = ZOOM, entree = calme || lu('meroe3-entree') === '1' ? 1 : 0, debut = 0, images = calme;
     maison.pose(calme ? { trait: 1, charpente: 6.1, bati: 3.04, decor: 1 } : { trait: 0, charpente: -.6, bati: -.6, decor: 0 });
     maison.prete.then(() => { images = true; }); let ne = 0, prepare = false;
     function mesure() {
@@ -27,9 +27,6 @@
       if (sec) { sec.style.height = Math.round(V * (DEPART + (photos.length - 1) * PAS + DUREE + .3 + 1)) + 'px'; haut = sec.getBoundingClientRect().top + window.scrollY; }
       T.mesure(); courant = -2;
     }
-    const versProjet = (i) => glisse(haut + V * (i ? DEPART + (i - 1) * PAS + DUREE + .08 : 1.95), 420);
-    bs.forEach((b, i) => b.addEventListener('click', () => versProjet(i)));
-    const montre = $('.montre', vue); if (montre) montre.addEventListener('click', () => deroule(haut + V * 2.0, 5200));
     if (!calme) cadre.addEventListener('click', (e) => { if (courant >= 0 && !e.target.closest('a, button')) aller('projet/' + C.projets[courant].id); });
     function tic(t, dt) {
       T.tic(t, dt); if (calme) { maison.peint(); return; }
@@ -48,8 +45,7 @@
       voile.style.opacity = part(p, 1.5, 1.85);
       let n = p > 1.68 ? 0 : -1, mid = null;
       photos.forEach((pl, k) => { const a = DEPART + k * PAS, q = part(p, a, a + DUREE); poseRangs(pl, q); if (q > .52) n = k + 1; if (q > .02 && q < .98) mid = q < .5 ? a - .02 : a + DUREE + .04; });
-      if (n !== courant) { courant = n; leg.forEach((l, k) => l.classList.toggle('la', k === n)); bs.forEach((b, k) => k === n ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); cadre.classList.toggle('cliquable', n >= 0); cadre.dataset.dit = n >= 0 ? 'Voir le projet' : ''; }
-      const loin = y - haut - sec.offsetHeight + V, file = n >= 0 && !(loin > 0 && som.offsetTop - loin < 92); if (som._f !== file) { som._f = file; som.classList.toggle('la', file); }   // la liste s'efface avant de passer sous l'en-tête
+      if (n !== courant) { courant = n; leg.forEach((l, k) => l.classList.toggle('la', k === n)); cadre.classList.toggle('cliquable', n >= 0); cadre.dataset.dit = n >= 0 ? 'Voir le projet' : ''; }
       if (mid != null && souris.matches && !enMarche() && t - etat.roue > 190 && etat.roue) glisse(haut + mid * V, 260);
       maison.peint();
     }

@@ -1,4 +1,4 @@
-/* volumes.js : les trois maquettes blanches, décrites en mètres (x à droite, y vers le fond, z vers le haut).
+/* volumes.js : les trois maquettes blanches et le chantier de la maison, décrits en mètres (x à droite, y vers le fond, z vers le haut).
    Chaque maquette est faite de pièces simples, percées de portes et de fenêtres. Le même fichier sert à calculer
    la lumière (une fois pour toutes, dans lumieres.js) et à dessiner la maquette sur la page (maquette.js). */
 (function (racine) {
@@ -160,6 +160,80 @@
     return { nom: 'lieu', V, sol: [-24, -32, 58, 40], centre: [16, 3, 4.6], rayon: 23 };
   }
 
+  /* ---------- 4. Le chantier de la maison : ossature, blocs, grue ----------
+     Des modèles « simples » : pas de lumière calculée d'avance, seulement le soleil et ses ombres. Ils ont le même repère que
+     la maison et se glissent dedans. t0 : moment où la pièce se pose, de 0 à 1 ; flux : chemin suivi par les efforts, en mètres. */
+  const simple = (nom, V, centre, rayon) => { V.forEach((s, i) => { if (s.t0 == null) s.t0 = (i + 1) / (V.length + 1); }); return { nom, simple: 1, V, sol: [-17, -14, 31, 24], centre, rayon }; };
+  // couches : 0 = rez-de-chaussée, 1 = étage, 2 = sommet, 4 = croix d'acier, 5 = l'aile, 7 = poutres et solives
+  function ossature() {
+    const V = [], X = 8.4, Y = 7.8, r = .22, u = (z) => (9 - z) * 1.054, tri = (z) => (z < 2.9 ? 0 : z < 5.9 ? 1 : 2);
+    // un montant incliné, coupé à chaque étage pour se poser étage par étage
+    const montant = (P, haut, w, h, dir, porte) => [[.1, 3], [3, 6], [6, 9]].forEach(([a, b]) => { const z = Math.min(b, haut); if (z - a < .3) return; V.push(barre(P(a), P(z), w, h, dir, { c: tri(a + .05), flux: porte ? [u(a), u(z)] : null, ord: a })); });
+    [[0, 0, 1, 1], [X, 0, -1, 1], [X, Y, -1, -1], [0, Y, 1, -1]].forEach((c) => montant((z) => [c[0] + c[2] * (z * F + r), c[1] + c[3] * (z * F + r), z], 9, .26, .26, [c[2], c[3], 0], 1));
+    for (let i = 1; i < 6; i++) { const x = X * i / 6, h = Math.min(9, 3 * (Math.min(x, X - x) - r)); montant((z) => [x, z * F + r, z], h, .11, .2, [0, 1, 0]); montant((z) => [x, Y - z * F - r, z], h, .11, .2, [0, 1, 0]); }
+    for (let i = 1; i < 5; i++) { const y = Y * i / 5, h = Math.min(9, 3 * (Math.min(y, Y - y) - r)); montant((z) => [z * F + r, y, z], h, .11, .2, [1, 0, 0]); montant((z) => [X - z * F - r, y, z], h, .11, .2, [1, 0, 0]); }
+    // ceintures : l'effort part du milieu et va vers les angles
+    [.2, 3, 6, 8.9].forEach((z) => { const a = z * F + r, b = X - a, c = Y - a, m = X / 2, n = Y / 2, e = u(z), o = (L) => ({ c: tri(z - .3), flux: [e - L, e], ord: z }), L1 = (b - a) / 2, L2 = (c - a) / 2; [a, c].forEach((y) => { V.push(barre([m, y, z], [a, y, z], .18, .24, null, o(L1)), barre([m, y, z], [b, y, z], .18, .24, null, o(L1))); }); [a, b].forEach((x) => { V.push(barre([x, n, z], [x, a, z], .18, .24, null, o(L2)), barre([x, n, z], [x, c, z], .18, .24, null, o(L2))); }); });
+    [3, 6].forEach((z) => { const a = z * F + r; for (let x = a + .75; x < X - a - .3; x += 1.1) V.push(barre([x, a, z - .02], [x, Y - a, z - .02], .09, .2, null, { c: 7, ord: z + .1 })); });
+    [[2.9, 5.1], [5.5, 5.1]].forEach((q) => V.push(barre([q[0], q[1], .1], [q[0], q[1], 5.9], .18, .18, [0, 1, 0], { c: 0, flux: [u(.1), u(5.9)], ord: 0 })));
+    // les croix d'acier : ce qui empêche l'ossature de pencher
+    const croix = (P, a, b, z0, z1) => [[a(z0), b(z1)], [b(z0), a(z1)]].forEach((q) => V.push(barre(P(q[0], z0), P(q[1], z1), .07, .07, null, { c: 4, encre: 1, ord: 10 + z0 })));
+    [[.2, 3], [3, 6], [6, 8.9]].forEach(([p, q]) => { croix((x, z) => [x, z * F + r - .08, z], (z) => z * F + r, (z) => X - z * F - r, p, q); croix((y, z) => [z * F + r - .08, y, z], (z) => z * F + r, (z) => Y - z * F - r, p, q); });
+    // l'aile
+    for (let i = 0; i < 5; i++) { const x = 8.35 + i * 2.28, o = (a, b) => ({ c: 5, flux: [a, b], ord: i * .2 }); V.push(barre([x, 2, .1], [x, 2, 2.7], .14, .14, [0, 1, 0], o(u(.1), u(2.7))), barre([x, 7.2, .1], [x, 7.2, 2.7], .14, .14, [0, 1, 0], o(u(.1), u(2.7))), barre([x, 4.6, 2.72], [x, 1.8, 2.72], .14, .24, null, o(u(2.7) - 2.6, u(2.7))), barre([x, 4.6, 2.72], [x, 7.4, 2.72], .14, .24, null, o(u(2.7) - 2.6, u(2.7)))); }
+    [2, 4.6, 7.2].forEach((y) => V.push(barre([7.6, y, 2.92], [18, y, 2.92], .12, .16, null, { c: 5, ord: 1.4 }))); for (let x = 8.9; x < 17.8; x += .74) V.push(barre([x, 1.8, 3.04], [x, 7.4, 3.04], .07, .12, null, { c: 5, ord: 1.8 }));
+    // les pièces se posent du bas vers le haut
+    const n = V.length; V.slice().sort((a, b) => a.ord - b.ord).forEach((s, i) => { s.t0 = s.c === 4 ? .1 + .8 * ((s.ord - 10) / 6) : (i + 1) / (n + 1); });
+    return simple('ossature', V, [8.2, 3, 3.6], 12);
+  }
+  // les murs, en blocs posés rang par rang ; les baies restent ouvertes
+  function blocs() {
+    const V = [], X = 8.4, Y = 7.8, e = .4, H = [.1, .53, .95, 1.42, 1.88, 2.35, 2.68, 3.02, 3.5, 3.95, 4.42, 4.88, 5.35, 5.68, 6, 6.375, 6.75, 7.15, 7.55, 7.95, 8.3, 8.65, 9];
+    const T = { S: [[4.02, 5.02, .1, 2.4], [1.45, 2.75, .95, 2.35], [6, 7.05, .1, 2.35], [2.35, 3.65, 3.95, 5.35], [4.6, 6.35, 3.95, 5.35], [3.55, 4.85, 6.75, 7.95]], O: [[2.1, 3.1, .95, 2.35], [3, 4.7, 3.95, 5.35], [3.35, 4.5, 6.75, 7.95]], E: [[3.4, 5.6, .1, 2.4]], N: [] };
+    const cote4 = { S: [X, (u, d, z) => [u, z * F + d, z]], N: [X, (u, d, z) => [u, Y - z * F - d, z]], O: [Y, (u, d, z) => [z * F + d, u, z]], E: [Y, (u, d, z) => [X - z * F - d, u, z]] };
+    for (let j = 0; j < H.length - 1; j++) ['N', 'E', 'O', 'S'].forEach((c, i) => {
+      const [L, P] = cote4[c], z0 = H[j], z1 = H[j + 1], m = (z0 + z1) / 2, bords = c === 'O' || c === 'E' ? e : 0; let I = [[null, null]];      // null : l'angle du mur, qui suit la pente
+      T[c].filter((t) => m > t[2] && m < t[3]).sort((a, b) => a[0] - b[0]).forEach((t) => { const f = I.pop(); I.push([f[0], t[0]], [t[1], f[1]]); });
+      I.forEach(([a, b]) => {
+        const A = a == null ? m * F + bords : a, B = b == null ? L - m * F - bords : b, l = B - A; if (l < .12) return; const n = Math.max(1, Math.round(l / 1.18)), pas = l / n, J = [a]; if (j % 2 && n > 1) { for (let k = 0; k < n; k++) J.push(A + pas * (k + .5)); } else for (let k = 1; k < n; k++) J.push(A + pas * k); J.push(b);
+        for (let k = 0; k < J.length - 1; k++) { const g = (v, z, fin) => (v == null ? (fin ? L - z * F - bords : z * F + bords) : v), q = (z) => [P(g(J[k], z, 0), 0, z), P(g(J[k + 1], z, 1), 0, z), P(g(J[k + 1], z, 1), e, z), P(g(J[k], z, 0), e, z)]; V.push(piece(q(z0).concat(q(z1)), { c: j < 7 ? 0 : j < 14 ? 1 : 2, ord: j + i * .25 + k * .01 })); }
+      });
+    });
+    // l'entrée : deux môles et un linteau
+    [[3.12, 4.02, 3.24, 3.98], [5.02, 5.92, 5.06, 5.8]].forEach((q, i) => { for (let k = 0; k < 6; k++) { const z = (t) => .1 + 2.76 * t, l = (t) => [q[0] + (q[2] - q[0]) * t, q[1] + (q[3] - q[1]) * t, -1.25 + .13 * t, .6 + .5 * t], a = l(k / 6), b = l((k + 1) / 6), s = (c, h) => [[c[0], c[2], h], [c[1], c[2], h], [c[1], c[3], h], [c[0], c[3], h]]; V.push(piece(s(a, z(k / 6)).concat(s(b, z((k + 1) / 6))), { c: 0, ord: 1.2 + k * 1.1 + i * .3 })); } });
+    V.push(boite(3.96, -.86, 2.34, 5.08, .9, 2.6, { c: 0, ord: 8 }));
+    // l'aile : mur du fond, pignon, poteaux, puis la dalle du toit en quatre morceaux
+    for (let k = 0; k < 4; k++) { const z0 = .1 + k * .68, z1 = z0 + .68; for (let i = 0; i < 6; i++) V.push(boite(7.6 + i * 1.6 + (k % 2 ? .4 : 0), 7.15, z0, Math.min(17.6, 9.2 + i * 1.6 + (k % 2 ? .4 : 0)), 7.5, z1, { c: 5, ord: 5 + k * 1.2 + i * .12 })); [[3.25, 5.1], [5.1, 7.15]].forEach((y, i) => V.push(boite(17.2, y[0], z0, 17.6, y[1], z1, { c: 5, ord: 5.8 + k * 1.2 + i * .1 }))); }
+    for (let i = 0; i < 5; i++) { const x = 8.35 + i * 2.28; V.push(boite(x - .05, 1.98, .1, x + .05, 2.08, 2.82, { c: 5, ord: 10 + i * .2 })); }
+    for (let i = 0; i < 4; i++) V.push(boite(7.25 + i * 2.7625, 1.7, 2.82, 7.25 + (i + 1) * 2.7625, 7.7, 3.06, { c: 5, ord: 12 + i * .8 }));
+    V.push(boite(3.02, 3.02, 8.94, 5.38, 4.78, 9.04, { c: 2, ord: 30 }));
+    const n = V.length; V.slice().sort((a, b) => a.ord - b.ord).forEach((s, i) => { s.t0 = (i + 1) / (n + 1); });
+    return simple('blocs', V, [8.2, 3, 3.6], 12);
+  }
+  // la grue : un mât, et sa flèche qui tourne au-dessus (posée à HG mètres)
+  const HG = 13.2;
+  function treillis(a, b, L, l, w, o) {                    // poutre carrée en treillis, de a à b, en L travées
+    const V = [], d = unit(sub(b, a)), u = Math.abs(d[2]) > .9 ? [1, 0, 0] : [0, 1, 0], v = cross(d, u), T = len(sub(b, a)) / L, P = (k, i, j) => add(add(a, mul(d, T * k)), add(mul(u, i * l / 2), mul(v, j * l / 2))), S = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    for (let k = 0; k < L; k++) { const q = Object.assign({}, o, { t0: (k + .6) / (L + 1) }); S.forEach((s, i) => { const n = S[(i + 1) % 4]; V.push(barre(P(k, ...s), P(k + 1, ...s), w, w, null, q), barre(P(k, ...(k % 2 ? s : n)), P(k + 1, ...(k % 2 ? n : s)), w * .6, w * .6, null, q), barre(P(k + 1, ...s), P(k + 1, ...n), w * .6, w * .6, null, q)); }); } return V;
+  }
+  const encre = { c: 0, encre: 1 };
+  function grue() { return simple('grue', [boite(-1, -1, .02, 1, 1, .42, { c: 0, t0: .02 })].concat(treillis([0, 0, .4], [0, 0, HG], 9, .92, .1, encre)), [0, 0, HG / 2], HG / 2 + 1); }
+  function fleche() {
+    const V = [].concat(treillis([1, 0, .55], [18, 0, .55], 12, .62, .075, encre), treillis([-1, 0, .55], [-5.2, 0, .55], 3, .62, .075, encre)), o = (t) => ({ c: 0, encre: 1, t0: t });
+    V.push(boite(-.7, -.7, 0, .7, .7, .5, o(.05)), boite(.5, -1.3, -.1, 1.6, -.45, 1.1, { c: 0, t0: .12 }), barre([0, 0, .5], [0, 0, 3], .16, .16, [1, 0, 0], o(.1)), barre([0, 0, 2.95], [12.6, 0, .95], .05, .05, null, o(.95)), barre([0, 0, 2.95], [-4.9, 0, .95], .05, .05, null, o(.95)), boite(-5.3, -.55, -.75, -4.1, .55, .55, { c: 0, t0: .6 }));
+    return simple('fleche', V, [5, 0, 1], 11);
+  }
+  // le câble se coupe à la longueur voulue ; la charge pend au bout
+  function cable() { return simple('cable', [boite(-.3, -.22, -.1, .3, .22, .12, { c: 0, encre: 1, t0: .01 }), boite(-.14, -.015, -15, -.11, .015, 0, { c: 0, encre: 1, t0: .01 }), boite(.11, -.015, -15, .14, .015, 0, { c: 0, encre: 1, t0: .01 })], [0, 0, -7], 8); }
+  function charge() {
+    const V = [boite(-.16, -.12, -.36, .16, .12, 0, { c: 0, encre: 1, t0: .01 })]; [[-.95, -.4], [.95, -.4], [.95, .4], [-.95, .4]].forEach((q) => V.push(barre([0, 0, -.34], [q[0], q[1], -1.3], .03, .03, null, { c: 0, encre: 1, t0: .01 })));
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) V.push(boite(-1.1 + i * 1.11, -.42, -2.16 + j * .43, -.01 + i * 1.11, .42, -1.74 + j * .43, { c: 1, t0: .01 })); return simple('charge', V, [0, 0, -1], 2);
+  }
+
+  // le vent : des filets d'air. Le motif se répète tous les AIR mètres, pour défiler sans fin
+  const AIR = 40;
+  function air() { const R = hasard(77), L = []; for (let i = 0; i < 54; i++) { const x = R() * AIR, y = -7 + R() * 21, z = .5 + R() * 11.5, l = .7 + R() * R() * 5.2; L.push([[x, y, z], [x + l, y, z], .55 + R() * .75]); } return { nom: 'air', simple: 1, V: [], lignes: L, sol: [-17, -14, 31, 24], centre: [8.2, 3, 3.6], rayon: 6 }; }
+
   /* ---------- Des pièces aux facettes ---------- */
   const E = 1e-6, cote = (P, p) => P[0] * p[0] + P[1] * p[1] + P[2] * p[2] - P[3];
   const aire = (q) => { let s = [0, 0, 0]; for (let i = 1; i < q.length - 1; i++) s = add(s, cross(sub(q[i], q[0]), sub(q[i + 1], q[0]))); return len(s) / 2; };
@@ -187,7 +261,7 @@
   }
   const lieuUV = (c, p, T) => [(c.x + .5 + (dot(p, c.u) - c.a[0]) / Math.max(1e-9, c.b[0] - c.a[0]) * (c.w - 1)) / T, (c.y + .5 + (dot(p, c.v) - c.a[1]) / Math.max(1e-9, c.b[1] - c.a[1]) * (c.h - 1)) / T];
 
-  G.VOLUMES = { maison, logements, lieu, cartes, range, lieuUV, MARGE, outils: { add, sub, mul, dot, cross, len, unit, mix, hasard } };
+  G.VOLUMES = { maison, logements, lieu, ossature, blocs, grue, fleche, cable, charge, air, HG, AIR, FACES, aire, tourne, cartes, range, lieuUV, MARGE, outils: { add, sub, mul, dot, cross, len, unit, mix, hasard } };
   };
   fabrique(racine); racine.VOLUMES.source = fabrique;   // maquette.js s'en sert pour calculer les formes à côté de la page
 })(typeof window === 'undefined' ? globalThis : window);

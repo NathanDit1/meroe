@@ -14,7 +14,6 @@ window.CONTENU = {
     email: '[e-mail de l’agence]',
     telephone: '[téléphone]',
     adresse: '[adresse de l’agence]',
-    secteur: '[communes ou départements où l’agence travaille]',
     reponse: '[délai de réponse]',
     presse: '[e-mail pour la presse]',
     candidatures: '[e-mail pour les candidatures]',
@@ -27,20 +26,24 @@ window.CONTENU = {
     origine: '[Ce que ce nom veut dire pour l’agence : à écrire avec elle.]'
   },
 
-  /* ---------- Les trois pôles, du haut vers le bas de la maison ---------- */
+  /* ---------- Les trois pôles, du haut vers le bas de la maison ----------
+     court : la phrase de l'accueil · texte et detail : la page Agence */
   poles: [
     {
       id: 'architecture', nom: 'Architecture',
+      court: 'Vous nous dites comment vous voulez vivre ou travailler. Nous dessinons le projet et préparons le permis.',
       texte: 'Vous nous dites comment vous voulez vivre ou travailler. Nous dessinons le projet, nous le réglons avec vous, puis nous préparons le permis de construire.',
       detail: '[Prestations du pôle architecture]'
     },
     {
       id: 'ingenierie', nom: 'Ingénierie',
+      court: 'Un beau dessin doit pouvoir se construire. Nous étudions ce qui ne se verra plus une fois la maison finie.',
       texte: 'Un beau dessin doit pouvoir se construire. Nous étudions ce qui ne se verra plus une fois la maison finie, avant que le chantier commence.',
       detail: '[Prestations du pôle ingénierie : structure, thermique, réseaux ?]'
     },
     {
       id: 'moe', nom: 'Maîtrise d’œuvre',
+      court: 'C’est la conduite du chantier. Nous organisons les travaux et suivons les entreprises jusqu’à la fin.',
       texte: 'La maîtrise d’œuvre, c’est la conduite du chantier. Nous organisons les travaux, nous suivons les entreprises et nous vérifions le résultat avec vous.',
       detail: '[Prestations du pôle maîtrise d’œuvre]'
     }
@@ -48,9 +51,9 @@ window.CONTENU = {
 
   /* ---------- Les types de projets : un projet appartient à un seul type ---------- */
   types: [
-    { id: 'maisons', nom: 'Maisons individuelles', un: 'Maison individuelle', maquette: 'maison', besoin: 'Une maison', aide: 'Construire, agrandir ou transformer la vôtre.' },
-    { id: 'logements', nom: 'Logement collectif', un: 'Logement collectif', maquette: 'logements', besoin: 'Des logements', aide: 'Plusieurs appartements, neufs ou dans un bâtiment existant.' },
-    { id: 'public', nom: 'Établissements recevant du public', un: 'Établissement recevant du public', maquette: 'lieu', besoin: 'Un lieu ouvert au public', aide: 'Un commerce, une école, un restaurant, une salle.' }
+    { id: 'maisons', nom: 'Maisons individuelles', un: 'Maison individuelle' },
+    { id: 'logements', nom: 'Logement collectif', un: 'Logement collectif' },
+    { id: 'public', nom: 'Établissements recevant du public', un: 'Établissement recevant du public' }
   ],
 
   /* ---------- Les missions : rangs = pôles concernés [architecture, ingénierie, maîtrise d'œuvre] ----------
@@ -94,7 +97,7 @@ window.CONTENU = {
         'En bas, l’entrée et la cuisine sont prises dans la pierre. Au-dessus, une bibliothèque et deux chambres se partagent l’étage sous le zinc. Tout en haut, un bureau regarde les arbres.',
         'Le séjour s’étire à côté, de plain-pied et vitré sur toute sa longueur. Le soir, la maison entière se lit dans l’eau.'
       ],
-      couverture: { large: 'img/haut-verger/soir.webp', petite: 'img/haut-verger/soir-p.webp', haute: 'img/haut-verger/soir-h.webp', bande: 41, alt: 'Le soir, une maison en forme de pyramide tronquée, base en pierre et étages en zinc, fenêtres allumées, se reflète dans un bassin.' },
+      couverture: { large: 'img/haut-verger/soir.webp', haute: 'img/haut-verger/soir-h.webp', bande: 41, alt: 'Le soir, une maison en forme de pyramide tronquée, base en pierre et étages en zinc, fenêtres allumées, se reflète dans un bassin.' },
       medias: [
         { genre: 'rendu', src: 'img/haut-verger/sejour.webp', r: 1.6, leg: 'Le séjour, ouvert sur la terrasse', alt: 'Vue de l’intérieur : une longue pièce vitrée, une table, une cheminée, la terrasse et l’eau dehors.' },
         { genre: 'video', src: 'img/haut-verger/soleil.mp4', affiche: 'img/haut-verger/soleil.webp', r: 1.6, leg: 'La course du soleil autour de la maison, du matin au soir', alt: 'Une maquette blanche de la maison ; les ombres tournent du matin au soir.' },
@@ -110,7 +113,7 @@ window.CONTENU = {
         'La maison est posée à flanc de montagne, au pied d’un rocher. Ses murs montent en pente raide sous une peau de métal : la neige n’y tient pas.',
         'En bas, une seule grande pièce s’ouvre sur la vallée. Les chambres sont au-dessus, sous les pans inclinés, avec chacune sa fenêtre dans la pente.'
       ],
-      couverture: { large: 'img/031-1.webp', petite: 'img/031-1-p.webp', haute: 'img/031-3.webp', bande: 60, alt: 'Une maison aux murs de métal très inclinés, percés de lucarnes, dans un paysage de montagne.' },
+      couverture: { large: 'img/031-1.webp', haute: 'img/031-3.webp', bande: 60, alt: 'Une maison aux murs de métal très inclinés, percés de lucarnes, dans un paysage de montagne.' },
       medias: [
         { genre: 'photo', src: 'img/031-2.webp', r: 1.5, leg: 'La grande pièce, face à la vallée', par: 'Kirsten Frank', alt: 'Une pièce sombre en bois, une longue table et une fenêtre sur les montagnes.' },
         { genre: 'photo', src: 'img/031-3.webp', r: .667, leg: 'Au pied du rocher', par: 'Thomas Chizzali', alt: 'La maison vue d’en bas, sous une paroi rocheuse.' },
@@ -126,7 +129,7 @@ window.CONTENU = {
         'Sur le site d’une ancienne verrerie, trois immeubles entourent une cour. Leurs hauteurs changent pour laisser entrer le soleil en hiver.',
         'Chaque appartement occupe un angle et reçoit la lumière de deux côtés. Au pied des immeubles, neuf commerces donnent sur la rue.'
       ],
-      couverture: { large: 'img/026-1.webp', petite: 'img/026-1-p.webp', haute: 'img/026-3.webp', bande: 74, alt: 'Un pignon rouge percé de lucarnes noires sous un ciel pâle.' },
+      couverture: { large: 'img/026-1.webp', haute: 'img/026-3.webp', bande: 74, alt: 'Un pignon rouge percé de lucarnes noires sous un ciel pâle.' },
       medias: [
         { genre: 'photo', src: 'img/026-2.webp', r: 1.5, leg: 'La façade sur cour', par: 'Tanya Kukarkina', alt: 'Une façade en brique avec des balcons.' },
         { genre: 'photo', src: 'img/026-3.webp', r: .667, leg: 'L’angle sur la rue', par: 'Zeeshan Wani', alt: 'L’angle d’un immeuble en brique rouge.' },
@@ -142,7 +145,7 @@ window.CONTENU = {
         'Le bâtiment est bas et tout en longueur, dans l’alignement des anciens entrepôts. Une galerie couverte longe le quai.',
         'Au centre, une grande salle de lecture sans poteaux. La lumière descend d’une haute verrière et se répartit sur les tables. Un patio la prolonge au nord.'
       ],
-      couverture: { large: 'img/021-1.webp', petite: 'img/021-1-p.webp', haute: 'img/021-4.webp', bande: 64, alt: 'Un long bâtiment clair au bord de l’eau, à la tombée du jour.' },
+      couverture: { large: 'img/021-1.webp', haute: 'img/021-4.webp', bande: 64, alt: 'Un long bâtiment clair au bord de l’eau, à la tombée du jour.' },
       medias: [
         { genre: 'photo', src: 'img/021-2.webp', r: 1.5, leg: 'La salle de lecture', par: 'Fer Troulik', alt: 'Des rayonnages et des tables de lecture dans une grande salle.' },
         { genre: 'photo', src: 'img/021-3.webp', r: 1.5, leg: 'La verrière, vue d’en dessous', par: 'Declan Sun', alt: 'Une verrière vue d’en bas.' },
@@ -155,7 +158,7 @@ window.CONTENU = {
 
   /* ---------- Méroé, le lieu ---------- */
   meroe: {
-    image: 'img/meroe-2.webp', petite: 'img/meroe-2-p.webp', pos: '50% 60%', alt: 'Des pyramides de pierre aux pentes raides, dans le désert, à Méroé au Soudan.', par: 'Frehiwot Teklemedhin',
+    image: 'img/meroe-2.webp', pos: '50% 60%', alt: 'Des pyramides de pierre aux pentes raides, dans le désert, à Méroé au Soudan.', par: 'Frehiwot Teklemedhin',
     titre: 'Méroé, rang après rang.',
     texte: 'Au Soudan, les pyramides de Méroé montent par assises : des rangs de pierres posés l’un sur l’autre, en pente raide, jusqu’à un sommet presque plat. Le site reprend cette idée : trois métiers, posés l’un sur l’autre, pour un même projet.'
   },
@@ -164,7 +167,6 @@ window.CONTENU = {
   expertise: {
     nom: 'Meroé Expertise',
     lien: '',                                  // adresse du futur site. Vide : le lien reste provisoire
-    titre: 'Vous voulez surtout réduire vos factures d’énergie ?',
     texte: 'La rénovation énergétique et les aides de l’État ont leur propre site : Meroé Expertise.'
   }
 };
